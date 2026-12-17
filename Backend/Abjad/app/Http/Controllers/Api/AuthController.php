@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Instructor\RegistrationRequest;
+use App\Http\Resources\Instructor\ProfileResource;
 use App\Models\Admin;
 use App\Models\Instructor;
 use App\Models\Level;
 use App\Models\User;
+use App\Services\Instructor\GoogleOAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,7 +19,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:users,email',
+            'email' => 'required|email|max:255|unique:users,email|unique:instructors,email|unique:admins,email',
             'password' => 'required|string|min:8|confirmed',
             'phone' => 'nullable|string|max:30',
             'nationality' => 'nullable|string|max:100',
@@ -35,29 +38,15 @@ class AuthController extends Controller
         return response()->json(['success' => true, 'data' => $student->fresh()], 201);
     }
 
-    public function registerInstructor(Request $request)
+    public function registerInstructor(RegistrationRequest $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:instructors,email',
-            'password' => 'required|string|min:8|confirmed',
-            'phone' => 'required|string|max:30',
-            'specialization' => 'required|string|max:255',
-            'experience_years' => 'required|integer|min:0',
-            'qualification' => 'required|string|max:255',
-            'cv' => 'required|string|max:255',
-            'certificates' => 'required|array',
-            'certificates.*' => 'string|max:500',
-            'bio' => 'nullable|string',
-        ]);
+        $data = $request->validated();
         $instructor = new Instructor($data);
         $instructor->email = $data['email'];
         $instructor->password = $data['password'];
-        $instructor->cv = $data['cv'];
-        $instructor->certificates = $data['certificates'];
         $instructor->save();
 
-        return response()->json(['success' => true, 'data' => $instructor->fresh()], 201);
+        return response()->json(['success' => true, 'data' => new ProfileResource($instructor->fresh())], 201);
     }
 
     public function login(Request $request)
@@ -80,6 +69,27 @@ class AuthController extends Controller
 
             return response()->json(['success' => false, 'message' => 'Account is suspended.'], 403);
         }
+        $this->startSession($request, $guard);
+
+        return response()->json(['success' => true, 'data' => ['role' => $guard, 'account' => $account]]);
+    }
+
+    public function googleRedirect(Request $request, GoogleOAuth $google)
+    {
+        return $google->redirect($request);
+    }
+
+    public function googleCallback(Request $request, GoogleOAuth $google)
+    {
+        $account = $google->account($request);
+        Auth::guard('instructor')->login($account);
+        $this->startSession($request, 'instructor');
+
+        return redirect()->away(config('services.google.frontend'));
+    }
+
+    private function startSession(Request $request, string $guard): void
+    {
         // One browser session represents one role, even if another role was logged in before.
         foreach (['student', 'instructor', 'admin', 'web'] as $otherGuard) {
             if ($otherGuard !== $guard) {
@@ -88,8 +98,6 @@ class AuthController extends Controller
             }
         }
         $request->session()->regenerate();
-
-        return response()->json(['success' => true, 'data' => ['role' => $guard, 'account' => $account]]);
     }
 
     public function me(Request $request)
@@ -104,9 +112,7 @@ class AuthController extends Controller
         if ($account instanceof User) {
             $rules += ['phone' => 'nullable|string|max:30', 'nationality' => 'nullable|string|max:100', 'native_language' => 'nullable|string|max:100'];
         }
-        if ($account instanceof Instructor) {
-            $rules += ['phone' => 'sometimes|required|string|max:30', 'bio' => 'nullable|string', 'specialization' => 'sometimes|required|string|max:255', 'qualification' => 'sometimes|required|string|max:255', 'experience_years' => 'sometimes|integer|min:0'];
-        }
+
         $account->update($request->validate($rules));
 
         return response()->json(['success' => true, 'data' => $account->fresh()]);

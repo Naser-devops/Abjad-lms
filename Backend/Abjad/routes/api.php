@@ -13,11 +13,7 @@ use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\Instructor\CourseController as InstructorCourseController;
-use App\Http\Controllers\Api\Instructor\DashboardController as InstructorDashboardController;
-use App\Http\Controllers\Api\Instructor\LessonController as InstructorLessonController;
-use App\Http\Controllers\Api\Instructor\QuestionController;
-use App\Http\Controllers\Api\Instructor\QuizController as InstructorQuizController;
+use App\Http\Controllers\Api\Instructor as InstructorApi;
 use App\Http\Controllers\Api\Public\CategoryController as PublicCategoryController;
 use App\Http\Controllers\Api\Public\CourseController as PublicCourseController;
 use App\Http\Controllers\Api\Public\LessonController as PublicLessonController;
@@ -31,13 +27,27 @@ use App\Http\Controllers\Api\Student\PlacementController;
 use App\Http\Controllers\Api\Student\QuizController as StudentQuizController;
 use App\Http\Controllers\Api\Student\ReviewController as StudentReviewController;
 use App\Http\Controllers\Api\Student\TutorController;
+use App\Http\Middleware\EnsureCourseOwnership;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 // Laravel adds the /api prefix. Sanctum adds sessions and CSRF for the React SPA.
 Route::group([], function () {
     Route::post('register/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1');
-    Route::post('register/instructor', [AuthController::class, 'registerInstructor'])->middleware('throttle:5,1');
-    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    /*
+    |--------------------------------------------------------------------------
+    | 01. Instructor Dashboard - Authentication
+    |--------------------------------------------------------------------------
+    */
+    Route::post('register/instructor', [AuthController::class, 'registerInstructor'])->middleware('throttle:5,1,instructor-registration')->name('instructor.auth.registerInstructor');
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('instructor.auth.login');
+    Route::get('instructor/google/redirect', [AuthController::class, 'googleRedirect'])
+        ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+        ->middleware(['web', 'throttle:10,1,google-oauth'])->name('instructor.auth.googleRedirect');
+    Route::get('instructor/google/callback', [AuthController::class, 'googleCallback'])
+        ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+        ->middleware(['web', 'throttle:10,1,google-oauth'])->name('instructor.auth.googleCallback');
+    Route::post('instructor/logout', [AuthController::class, 'logout'])->middleware(['auth:sanctum', 'role:instructor'])->name('instructor.auth.logout');
 
     Route::get('categories', [PublicCategoryController::class, 'index']);
     Route::get('categories/{category}', [PublicCategoryController::class, 'show']);
@@ -52,7 +62,6 @@ Route::group([], function () {
     Route::get('courses/{course}/reviews', [PublicReviewController::class, 'index']);
     Route::get('courses/{course}/reviews/{review}', [PublicReviewController::class, 'show']);
     Route::post('student/logout', [AuthController::class, 'logout'])->middleware(['auth:sanctum', 'role:student']);
-    Route::post('instructor/logout', [AuthController::class, 'logout'])->middleware(['auth:sanctum', 'role:instructor']);
 
     Route::middleware(['auth:sanctum', 'role:student', 'account.active'])->prefix('student')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
@@ -74,28 +83,160 @@ Route::group([], function () {
     });
 
     Route::middleware(['auth:sanctum', 'role:instructor', 'account.active'])->prefix('instructor')->group(function () {
-        Route::get('me', [AuthController::class, 'me']);
-        Route::patch('me', [AuthController::class, 'updateProfile']);
+        /*
+        |--------------------------------------------------------------------------
+        | 02. Instructor Dashboard - Application
+        |--------------------------------------------------------------------------
+        */
+        Route::get('application', [InstructorApi\ApplicationController::class, 'show'])->name('instructor.application.show');
+        Route::post('application', [InstructorApi\ApplicationController::class, 'store'])->name('instructor.application.store');
+        Route::patch('application', [InstructorApi\ApplicationController::class, 'update'])->name('instructor.application.update');
+        Route::post('application/resubmit', [InstructorApi\ApplicationController::class, 'resubmit'])->name('instructor.application.resubmit');
+        Route::get('application/documents/{document}/{index?}', [InstructorApi\ApplicationController::class, 'downloadDocument'])->whereNumber('index')->name('instructor.application.downloadDocument');
+
+        /*
+        |--------------------------------------------------------------------------
+        | 03. Instructor Dashboard - Profile
+        |--------------------------------------------------------------------------
+        */
+        Route::get('me', [InstructorApi\ProfileController::class, 'show'])->name('instructor.profile.show');
+        Route::patch('me', [InstructorApi\ProfileController::class, 'update'])->name('instructor.profile.update');
         Route::middleware('instructor.approved')->group(function () {
-            Route::get('dashboard', [InstructorDashboardController::class, 'instructor']);
-            Route::get('courses', [PublicCourseController::class, 'index']);
-            Route::post('courses', [InstructorCourseController::class, 'store']);
-            Route::get('courses/{course}', [PublicCourseController::class, 'show']);
-            Route::patch('courses/{course}', [InstructorCourseController::class, 'update']);
-            Route::patch('courses/{course}/status', [InstructorCourseController::class, 'publish']);
-            Route::delete('courses/{course}', [InstructorCourseController::class, 'destroy']);
-            Route::post('courses/{course}/lessons', [InstructorLessonController::class, 'store']);
-            Route::patch('courses/{course}/lessons/{lesson}', [InstructorLessonController::class, 'update']);
-            Route::delete('courses/{course}/lessons/{lesson}', [InstructorLessonController::class, 'destroy']);
-            Route::get('courses/{course}/quizzes', [InstructorQuizController::class, 'index']);
-            Route::post('courses/{course}/quizzes', [InstructorQuizController::class, 'store']);
-            Route::get('courses/{course}/quizzes/{quiz}', [InstructorQuizController::class, 'show']);
-            Route::patch('courses/{course}/quizzes/{quiz}', [InstructorQuizController::class, 'update']);
-            Route::delete('courses/{course}/quizzes/{quiz}', [InstructorQuizController::class, 'destroy']);
-            Route::post('courses/{course}/quizzes/{quiz}/questions', [QuestionController::class, 'store']);
-            Route::patch('courses/{course}/quizzes/{quiz}/questions/{question}', [QuestionController::class, 'update']);
-            Route::delete('courses/{course}/quizzes/{quiz}/questions/{question}', [QuestionController::class, 'destroy']);
-            Route::get('courses/{course}/quizzes/{quiz}/attempts', [InstructorQuizController::class, 'attempts']);
+            /*
+            |--------------------------------------------------------------------------
+            | 04. Instructor Dashboard - Overview
+            |--------------------------------------------------------------------------
+            */
+            Route::get('dashboard', [InstructorApi\DashboardController::class, 'instructor'])->name('instructor.dashboard.instructor');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 05. Instructor Dashboard - Course Management
+            |--------------------------------------------------------------------------
+            */
+            Route::get('courses', [InstructorApi\CourseController::class, 'index'])->name('instructor.course.index');
+            Route::post('courses', [InstructorApi\CourseController::class, 'store'])->name('instructor.course.store');
+            Route::get('courses/{course}', [InstructorApi\CourseController::class, 'show'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.course.show');
+            Route::match(['put', 'patch'], 'courses/{course}', [InstructorApi\CourseController::class, 'update'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.course.update');
+            // Instructor Dashboard - Course Publishing
+            Route::patch('courses/{course}/publish', [InstructorApi\CourseController::class, 'publish'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.course.publish');
+            Route::patch('courses/{course}/archive', [InstructorApi\CourseController::class, 'archive'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.course.archive');
+            Route::delete('courses/{course}', [InstructorApi\CourseController::class, 'destroy'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.course.destroy');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 06. Instructor Dashboard - Lesson Management
+            |--------------------------------------------------------------------------
+            */
+            Route::get('courses/{course}/lessons', [InstructorApi\LessonController::class, 'index'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.lesson.index');
+            Route::post('courses/{course}/lessons', [InstructorApi\LessonController::class, 'store'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.lesson.store');
+            Route::patch('courses/{course}/lessons/reorder', [InstructorApi\LessonController::class, 'reorder'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.lesson.reorder');
+            Route::get('courses/{course}/lessons/{lesson}', [InstructorApi\LessonController::class, 'show'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.lesson.show');
+            Route::patch('courses/{course}/lessons/{lesson}', [InstructorApi\LessonController::class, 'update'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.lesson.update');
+            Route::delete('courses/{course}/lessons/{lesson}', [InstructorApi\LessonController::class, 'destroy'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.lesson.destroy');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 07. Instructor Dashboard - Quiz Management
+            |--------------------------------------------------------------------------
+            */
+            Route::get('courses/{course}/quizzes', [InstructorApi\QuizController::class, 'index'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.index');
+            Route::post('courses/{course}/quizzes', [InstructorApi\QuizController::class, 'store'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.store');
+            Route::get('courses/{course}/quizzes/{quiz}', [InstructorApi\QuizController::class, 'show'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.show');
+            Route::patch('courses/{course}/quizzes/{quiz}', [InstructorApi\QuizController::class, 'update'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.update');
+            Route::delete('courses/{course}/quizzes/{quiz}', [InstructorApi\QuizController::class, 'destroy'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.destroy');
+            Route::get('courses/{course}/quizzes/{quiz}/attempts', [InstructorApi\QuizController::class, 'attempts'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.attempts');
+            Route::get('courses/{course}/quizzes/{quiz}/attempts/{attempt}', [InstructorApi\QuizController::class, 'attempt'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.attempt');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 08. Instructor Dashboard - Question Management
+            |--------------------------------------------------------------------------
+            */
+            Route::post('courses/{course}/quizzes/{quiz}/questions', [InstructorApi\QuestionController::class, 'store'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.question.store');
+            Route::patch('courses/{course}/quizzes/{quiz}/questions/reorder', [InstructorApi\QuestionController::class, 'reorder'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.question.reorder');
+            Route::patch('courses/{course}/quizzes/{quiz}/questions/{question}', [InstructorApi\QuestionController::class, 'update'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.question.update');
+            Route::delete('courses/{course}/quizzes/{quiz}/questions/{question}', [InstructorApi\QuestionController::class, 'destroy'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.question.destroy');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 09. Instructor Dashboard - AI
+            |--------------------------------------------------------------------------
+            */
+            Route::post('ai/preview', [InstructorApi\AIController::class, 'preview'])->middleware('throttle:8,1,instructor-ai')->name('instructor.ai.preview');
+            Route::post('courses/{course}/quizzes/{quiz}/ai/confirm', [InstructorApi\AIController::class, 'confirm'])
+                ->middleware(EnsureCourseOwnership::class)->name('instructor.ai.confirm');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 10. Instructor Dashboard - Student Management
+            |--------------------------------------------------------------------------
+            */
+            Route::get('students', [InstructorApi\StudentController::class, 'index'])->name('instructor.student.index');
+            Route::get('students/{student}', [InstructorApi\StudentController::class, 'show'])->whereNumber('student')->name('instructor.student.show');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 11. Instructor Dashboard - Reports and Analytics
+            |--------------------------------------------------------------------------
+            */
+            Route::get('reports', [InstructorApi\ReportController::class, 'index'])->name('instructor.report.index');
+            Route::get('reports/export', [InstructorApi\ReportController::class, 'export'])->name('instructor.report.export');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 12. Instructor Dashboard - Earnings
+            |--------------------------------------------------------------------------
+            */
+            Route::get('earnings', [InstructorApi\EarningController::class, 'index'])->name('instructor.earning.index');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 13. Instructor Dashboard - Withdrawal
+            |--------------------------------------------------------------------------
+            */
+            Route::get('withdrawals', [InstructorApi\WithdrawalController::class, 'index'])->name('instructor.withdrawal.index');
+            Route::post('withdrawals', [InstructorApi\WithdrawalController::class, 'store'])->name('instructor.withdrawal.store');
+            Route::get('withdrawals/{withdrawal}', [InstructorApi\WithdrawalController::class, 'show'])->whereNumber('withdrawal')->name('instructor.withdrawal.show');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 14. Instructor Dashboard - Review
+            |--------------------------------------------------------------------------
+            */
+            Route::get('reviews', [InstructorApi\ReviewController::class, 'index'])->name('instructor.review.index');
+
+            /*
+            |--------------------------------------------------------------------------
+            | 15. Instructor Dashboard - Notification
+            |--------------------------------------------------------------------------
+            */
+            Route::get('notifications', [InstructorApi\NotificationController::class, 'index'])->name('instructor.notification.index');
+            Route::get('notifications/unread-count', [InstructorApi\NotificationController::class, 'unread'])->name('instructor.notification.unread');
+            Route::patch('notifications/read-all', [InstructorApi\NotificationController::class, 'readAll'])->name('instructor.notification.readAll');
+            Route::patch('notifications/{notification}/read', [InstructorApi\NotificationController::class, 'read'])->name('instructor.notification.read');
         });
     });
 
@@ -132,9 +273,9 @@ Route::group([], function () {
         Route::get('instructor-applications/{instructor}', [InstructorApplicationController::class, 'show']);
         Route::patch('instructor-applications/{instructor}/approve', [InstructorApplicationController::class, 'approve']);
         Route::patch('instructor-applications/{instructor}/reject', [InstructorApplicationController::class, 'reject']);
+        // Admin Dashboard - Courses Overview (read only)
         Route::get('courses', [AdminCourseController::class, 'index']);
         Route::get('courses/{course}', [AdminCourseController::class, 'show']);
-        Route::patch('courses/{course}/status', [AdminCourseController::class, 'updateStatus']);
         Route::get('categories', [PublicCategoryController::class, 'index']);
         Route::get('categories/{category}', [PublicCategoryController::class, 'show']);
         Route::post('categories', [AdminCategoryController::class, 'store']);

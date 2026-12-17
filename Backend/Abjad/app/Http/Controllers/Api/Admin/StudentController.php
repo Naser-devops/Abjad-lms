@@ -53,7 +53,7 @@ class StudentController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:users,email',
+            'email' => 'required|email|max:255|unique:users,email|unique:instructors,email|unique:admins,email',
             'password' => 'required|string|min:8|confirmed',
             'level_id' => 'required|integer|exists:levels,id',
             'status' => 'sometimes|in:active,suspended',
@@ -76,7 +76,11 @@ class StudentController extends Controller
     {
         $data = $request->validate([
             'name' => 'sometimes|required|string|max:100',
-            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($student->id)],
+            'email' => ['sometimes', 'required', 'email', 'max:255',
+                Rule::unique('users', 'email')->ignore($student->id),
+                'unique:instructors,email',
+                'unique:admins,email',
+            ],
             'password' => 'sometimes|required|string|min:8|confirmed',
             'level_id' => 'sometimes|required|integer|exists:levels,id',
             'status' => 'sometimes|required|in:active,suspended',

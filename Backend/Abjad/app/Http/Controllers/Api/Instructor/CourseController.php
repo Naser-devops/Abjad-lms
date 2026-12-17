@@ -3,71 +3,103 @@
 namespace App\Http\Controllers\Api\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Instructor\CourseRequest;
 use App\Models\Course;
+use App\Services\Instructor\Uploads;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
+// Manage the authenticated instructor's catalog without changing student history.
 class CourseController extends Controller
 {
-    public function store(Request $request)
+    public function index(Request $request)
     {
         $data = $request->validate([
-            'title' => 'required|string|max:255', 'description' => 'required|string', 'thumbnail' => 'required|string|max:255',
-            'preview_video' => 'nullable|string|max:500', 'category_id' => 'required|exists:categories,id', 'level_id' => 'required|exists:levels,id',
+            'search' => 'string|max:200',
+            'category_id' => 'integer',
+            'level_id' => 'integer',
+            'status' => 'in:draft,published,archived',
+            'sort_by' => 'in:id,title,created_at,published_at',
+            'sort_dir' => 'in:asc,desc',
+            'per_page' => 'integer|between:1,100',
+            'page' => 'integer|min:1',
         ]);
-        $course = new Course($data);
-        $course->instructor_id = $request->user()->id;
-        $course->category_id = $data['category_id'];
-        $course->level_id = $data['level_id'];
+        // Scope all filters to courses owned by this account.
+        $query = $request->user()->courses()->with(['category', 'level'])->withCount(['lessons', 'enrollments']);
+        foreach (['category_id', 'level_id', 'status'] as $key) {
+            if (isset($data[$key])) {
+                $query->where($key, $data[$key]);
+            }
+        }
+        if (isset($data['search'])) {
+            $query->where('title', 'like', '%'.$data['search'].'%');
+        }
+        $query->orderBy($data['sort_by'] ?? 'created_at', $data['sort_dir'] ?? 'desc')->orderBy('id');
+
+        return ['success' => true, 'data' => $query->paginate($data['per_page'] ?? 15)];
+    }
+
+    public function show(Course $course)
+    {
+        return [
+            'success' => true,
+            'data' => $course->load(['level', 'category'])->loadCount(['lessons', 'enrollments']),
+        ];
+    }
+
+    public function store(CourseRequest $request, Uploads $uploads)
+    {
+        $course = $request->user()->courses()->make();
         $course->status = 'draft';
+
+        return response()->json($this->save($request, $uploads, $course), 201);
+    }
+
+    public function update(CourseRequest $request, Course $course, Uploads $uploads)
+    {
+        return $this->save($request, $uploads, $course);
+    }
+
+    private function save(CourseRequest $request, Uploads $uploads, Course $course): array
+    {
+        $uploads->save($request->validated(), ['thumbnail' => $course->thumbnail], function ($data) use ($course) {
+            $course->forceFill($data)->save();
+        });
+
+        return ['success' => true, 'data' => $course];
+    }
+
+    public function archive(Course $course)
+    {
+        // Keep every enrollment, lesson, assessment and progress record intact.
+        $course->status = 'archived';
+        $course->published_at = null;
         $course->save();
 
-        return response()->json(['success' => true, 'data' => $course], 201);
+        return ['success' => true, 'data' => $course];
     }
 
-    public function update(Request $request, Course $course)
+    public function publish(Course $course)
     {
-        $this->owner($request, $course);
-        $data = $request->validate([
-            'title' => 'sometimes|required|string|max:255', 'description' => 'sometimes|required|string',
-            'thumbnail' => 'sometimes|required|string|max:255', 'preview_video' => 'nullable|string|max:500',
-            'category_id' => 'sometimes|required|exists:categories,id', 'level_id' => 'sometimes|required|exists:levels,id',
-        ]);
-        $course->fill($data);
-        if (isset($data['category_id'])) {
-            $course->category_id = $data['category_id'];
+        // Publishing and republishing use the same checks and never replace the course.
+        if ($course->status !== 'published') {
+            $course->status = 'published';
+            $course->published_at = now();
+            $course->save();
         }
-        if (isset($data['level_id'])) {
-            $course->level_id = $data['level_id'];
-        }
-        $course->save();
 
-        return response()->json(['success' => true, 'data' => $course]);
+        return ['success' => true, 'data' => $course];
     }
 
-    public function publish(Request $request, Course $course)
+    public function destroy(Course $course)
     {
-        $this->owner($request, $course);
-        $request->validate(['status' => 'required|in:draft,published,archived']);
-        $course->status = $request->status;
-        $course->published_at = $request->status === 'published' ? now() : null;
-        $course->save();
+        return DB::transaction(function () use ($course) {
+            // Enrollment uses the same lock to prevent a concurrent first registration.
+            $locked = Course::lockForUpdate()->findOrFail($course->id);
+            abort_if($locked->enrollments()->exists(), 409, 'Course has enrollments. Archive it instead.');
+            $locked->delete();
 
-        return response()->json(['success' => true, 'data' => $course]);
-    }
-
-    public function destroy(Request $request, Course $course)
-    {
-        $this->owner($request, $course);
-        if ($course->enrollments()->exists()) {
-            return response()->json(['success' => false, 'message' => 'Course has enrollments. Archive it instead.'], 409);
-        }
-        $course->delete();
-
-        return response()->noContent();
-    }
-
-    private function owner(Request $request, Course $course): void
-    {
-        abort_unless($course->instructor_id === $request->user()->id, 403);
+            return response()->noContent();
+        });
     }
 }

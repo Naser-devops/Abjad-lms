@@ -92,14 +92,14 @@ class FinalControllersTest extends TestCase
     {
         $level = Level::create(['name' => 'Beginner', 'sort_order' => 1]);
         $category = Category::create(['name' => 'Grammar', 'image' => 'grammar.jpg']);
-        $instructor = new Instructor(['name' => 'Teacher', 'phone' => '123', 'specialization' => 'Arabic', 'qualification' => 'Degree']);
+        $instructor = new Instructor(['name' => 'Teacher', 'phone' => '123']);
         $instructor->email = 'teacher@example.com';
         $instructor->password = 'password123';
-        $instructor->cv = 'cv.pdf';
-        $instructor->certificates = [];
-        $instructor->approval_status = 'approved';
         $instructor->status = 'active';
         $instructor->save();
+        $application = $instructor->application()->create(['specialization' => 'Arabic', 'qualification' => 'Degree', 'cv' => 'cv.pdf', 'certificates' => []]);
+        $application->approval_status = 'approved';
+        $application->save();
         $course = new Course(['title' => 'Course', 'description' => 'Description', 'thumbnail' => 'image.jpg']);
         $course->instructor_id = $instructor->id;
         $course->category_id = $category->id;

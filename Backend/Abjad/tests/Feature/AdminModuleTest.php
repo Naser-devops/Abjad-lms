@@ -80,10 +80,10 @@ class AdminModuleTest extends TestCase
             'name' => 'Teacher', 'email' => 'new@teacher.test', 'password' => 'password123',
             'password_confirmation' => 'password123', 'phone' => '123', 'specialization' => 'Arabic',
             'qualification' => 'Degree', 'cv' => 'cv.pdf', 'certificates' => ['certificate.pdf'],
-        ])->assertCreated()->assertJsonPath('data.approval_status', 'pending')->assertDontSee('password123');
+        ])->assertCreated()->assertJsonPath('data.application.approval_status', 'pending')->assertDontSee('password123');
         $id = $created->json('data.id');
         $this->patchJson('/api/admin/instructors/'.$id, ['status' => 'suspended', 'approval_status' => 'approved'])
-            ->assertOk()->assertJsonPath('data.approval_status', 'pending');
+            ->assertOk()->assertJsonPath('data.application.approval_status', 'pending');
         $this->getJson('/api/admin/instructor-applications?approval_status=pending')->assertOk()->assertJsonPath('data.total', 1);
         $this->getJson('/api/admin/instructors?search=Teacher')->assertOk()
             ->assertJsonPath('data.data.0.enrolled_students_count', 0);
@@ -99,7 +99,7 @@ class AdminModuleTest extends TestCase
         $this->deleteJson('/api/admin/instructors/'.$instructor->id)->assertStatus(409);
     }
 
-    public function test_course_moderation_enrollments_reports_and_csv(): void
+    public function test_read_only_course_monitoring_enrollments_reports_and_csv(): void
     {
         $level = Level::create(['name' => '=Danger', 'sort_order' => 1]);
         $instructor = $this->instructor('Teacher');
@@ -113,9 +113,15 @@ class AdminModuleTest extends TestCase
         $this->actingAs($this->admin(), 'admin');
         $this->getJson('/api/admin/courses?search=Course&status=published&per_page=1')->assertOk()->assertJsonPath('data.total', 1);
         $this->getJson('/api/admin/courses/'.$course->id)->assertOk()->assertJsonPath('data.enrollments_count', 1);
-        $this->patchJson('/api/admin/courses/'.$course->id.'/status', ['status' => 'archived'])->assertOk();
-        $this->getJson('/api/courses/'.$course->id)->assertOk(); // Admin may inspect archived courses.
-        $this->patchJson('/api/admin/courses/'.$course->id.'/status', ['status' => 'draft'])->assertOk();
+        foreach (['status', 'archive', 'disable', 'publish'] as $action) {
+            $this->patchJson('/api/admin/courses/'.$course->id.'/'.$action, ['status' => 'archived'])->assertNotFound();
+        }
+        $this->patchJson('/api/instructor/courses/'.$course->id.'/archive')->assertForbidden();
+        $this->assertSame('published', $course->refresh()->status);
+        $course->status = 'archived';
+        $course->save();
+        $this->getJson('/api/courses/'.$course->id)->assertOk();
+        $this->getJson('/api/admin/courses/'.$course->id)->assertJsonPath('data.status', 'archived');
         $this->getJson('/api/admin/enrollments?search=Course&status=active')->assertOk()->assertJsonPath('data.total', 1);
         $this->patchJson('/api/admin/enrollments/'.$enrollment->id.'/status', ['status' => 'completed'])->assertStatus(409);
         foreach (['users', 'courses', 'enrollments', 'levels'] as $report) {
@@ -180,14 +186,14 @@ class AdminModuleTest extends TestCase
 
     private function instructor(string $name): Instructor
     {
-        $instructor = new Instructor(['name' => $name, 'phone' => '123', 'specialization' => 'Arabic', 'qualification' => 'Degree']);
+        $instructor = new Instructor(['name' => $name, 'phone' => '123']);
         $instructor->email = strtolower(str_replace(' ', '.', $name)).'@teacher.test';
         $instructor->password = 'password123';
-        $instructor->cv = 'cv.pdf';
-        $instructor->certificates = [];
-        $instructor->approval_status = 'approved';
         $instructor->status = 'active';
         $instructor->save();
+        $application = $instructor->application()->create(['specialization' => 'Arabic', 'qualification' => 'Degree', 'cv' => 'cv.pdf', 'certificates' => []]);
+        $application->approval_status = 'approved';
+        $application->save();
 
         return $instructor;
     }
@@ -203,5 +209,22 @@ class AdminModuleTest extends TestCase
         $course->save();
 
         return $course;
+    }
+
+    public function test_email_uniqueness_ignores_only_the_edited_account(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin, 'admin');
+        $student = User::factory()->create();
+        $teacher = $this->instructor('Arabic Teacher');
+        $this->assertSame($student->id, $teacher->id);
+        foreach ([['students', $student, $teacher], ['instructors', $teacher, $student]] as [$group,$account,$other]) {
+            $base = '/api/admin/'.$group;
+            $this->patchJson($base.'/'.$account->id, ['email' => $account->email])->assertOk();
+            foreach ([$other->email, $admin->email] as $address) {
+                $this->patchJson($base.'/'.$account->id, ['email' => $address])->assertJsonValidationErrors('email');
+                $this->postJson($base, ['email' => $address])->assertJsonValidationErrors('email');
+            }
+        }
     }
 }

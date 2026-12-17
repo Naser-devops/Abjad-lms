@@ -35,9 +35,9 @@ class DashboardController extends Controller
             'active_students' => User::where('status', 'active')->count(),
             'suspended_students' => User::where('status', 'suspended')->count(),
             'total_instructors' => Instructor::count(),
-            'approved_instructors' => Instructor::where('approval_status', 'approved')->count(),
-            'pending_instructors' => Instructor::where('approval_status', 'pending')->count(),
-            'rejected_instructors' => Instructor::where('approval_status', 'rejected')->count(),
+            'approved_instructors' => Instructor::whereRelation('application', 'approval_status', 'approved')->count(),
+            'pending_instructors' => Instructor::whereRelation('application', 'approval_status', 'pending')->count(),
+            'rejected_instructors' => Instructor::whereRelation('application', 'approval_status', 'rejected')->count(),
             'total_courses' => Course::count(),
             'published_courses' => Course::where('status', 'published')->count(),
             'draft_courses' => Course::where('status', 'draft')->count(),
@@ -60,7 +60,7 @@ class DashboardController extends Controller
             ],
             'recent_students' => User::latest()->limit(5)->get(),
             'recent_instructors' => Instructor::latest()->limit(5)->get(),
-            'recent_pending_applications' => Instructor::where('approval_status', 'pending')->latest()->limit(5)->get(),
+            'recent_pending_applications' => Instructor::whereRelation('application', 'approval_status', 'pending')->with('application')->latest()->limit(5)->get(),
             'top_courses' => Course::with('instructor:id,name')->withCount('enrollments')->orderByDesc('enrollments_count')->limit(5)->get(),
         ]]);
     }

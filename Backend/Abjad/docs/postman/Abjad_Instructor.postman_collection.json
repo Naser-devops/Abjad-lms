@@ -1,0 +1,3567 @@
+{
+  "info": {
+    "name": "Abjad Instructor",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use a disposable local account. Set the password locally, enable cookies and run CSRF before sign-in. Select files manually. Do not run all folders blindly. For Google open /api/instructor/google/redirect in your browser. The callback is handled by Google in the same browser session. Do not copy tokens into Postman. Use the session walkthrough in INSTRUCTOR_FRONTEND_GUIDE.md. The password and file paths are local inputs. Use PUT for JSON edits and POST with _method=PATCH for file replacements."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const token = pm.cookies.get('XSRF-TOKEN');",
+          "if (token) pm.request.headers.upsert({key:'X-XSRF-TOKEN',value:decodeURIComponent(token)});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Authentication",
+      "item": [
+        {
+          "name": "Initialize Sanctum cookies",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/sanctum/csrf-cookie",
+            "description": " Expected HTTP 204.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+                  "pm.test('CSRF cookie', () => pm.expect(pm.cookies.has('XSRF-TOKEN')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST registerInstructor",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/register/instructor",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Instructor\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/register/instructor",
+            "description": " Expected HTTP 422.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST login",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/login",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"role\": \"instructor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET googleRedirect",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/google/redirect",
+            "description": "Browser only. Start at redirect. Callback requires a Google code and matching session state. Disable automatic redirects for 302 inspection. Expected HTTP 302.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 302', () => pm.response.to.have.status(302));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET googleCallback",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/google/callback?code={{google_code}}&state={{google_state}}",
+            "description": "Browser callback only. Google supplies both parameters. Do not save, log or replay real codes in Postman. The API returns 403 if state is invalid.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 302', () => pm.response.to.have.status(302));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST logout",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/logout",
+            "description": " Expected HTTP 204.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Application",
+      "item": [
+        {
+          "name": "GET show",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/application",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST store",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/application",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "specialization",
+                  "value": "Arabic",
+                  "type": "text"
+                },
+                {
+                  "key": "experience_years",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "qualification",
+                  "value": "BA",
+                  "type": "text"
+                },
+                {
+                  "key": "cv",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "certificates[]",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH update",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/application",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PATCH",
+                  "type": "text"
+                },
+                {
+                  "key": "specialization",
+                  "value": "Arabic",
+                  "type": "text"
+                },
+                {
+                  "key": "experience_years",
+                  "value": "2",
+                  "type": "text"
+                },
+                {
+                  "key": "qualification",
+                  "value": "BA",
+                  "type": "text"
+                },
+                {
+                  "key": "cv",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "certificates[]",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST resubmit",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/application/resubmit",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET downloadDocument",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/application/documents/cv",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "First certificate",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/application/documents/certificates/0",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Profile",
+      "item": [
+        {
+          "name": "GET show",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/me",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH update",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/me",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PATCH",
+                  "type": "text"
+                },
+                {
+                  "key": "name",
+                  "value": "Demo Instructor",
+                  "type": "text"
+                },
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Dashboard",
+      "item": [
+        {
+          "name": "GET instructor",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/dashboard?currency=USD",
+            "description": "Approved or local bypass returns 200. Otherwise expect 403.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Dashboard permission', () => pm.expect(pm.response.code).to.be.oneOf([200,403]));",
+                  "pm.test('Access reflected in JSON', () => pm.expect(pm.response.json().success).to.eql(pm.response.code === 200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Courses",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses?search=Arabic&status=draft&sort_by=title&sort_dir=asc&per_page=10",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST store",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Arabic basics",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Arabic for beginners",
+                  "type": "text"
+                },
+                {
+                  "key": "level_id",
+                  "value": "{{level_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "category_id",
+                  "value": "{{category_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "thumbnail",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "preview_video",
+                  "value": "https://youtu.be/abcdefghijk",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Illustrative HTTP 201",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/api/instructor/courses",
+                "description": " Expected HTTP 201.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Arabic basics",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Arabic for beginners",
+                      "type": "text"
+                    },
+                    {
+                      "key": "level_id",
+                      "value": "{{level_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "category_id",
+                      "value": "{{category_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "thumbnail",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "preview_video",
+                      "value": "https://youtu.be/abcdefghijk",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "code": 201,
+              "status": "Created",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Arabic basics\",\n    \"status\": \"draft\"\n  }\n}"
+            },
+            {
+              "name": "Illustrative HTTP 403",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/api/instructor/courses",
+                "description": " Expected HTTP 201.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Arabic basics",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Arabic for beginners",
+                      "type": "text"
+                    },
+                    {
+                      "key": "level_id",
+                      "value": "{{level_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "category_id",
+                      "value": "{{category_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "thumbnail",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "preview_video",
+                      "value": "https://youtu.be/abcdefghijk",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "code": 403,
+              "status": "Forbidden",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Access denied.\"\n}"
+            },
+            {
+              "name": "Illustrative HTTP 422",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/api/instructor/courses",
+                "description": " Expected HTTP 201.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "title",
+                      "value": "Arabic basics",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Arabic for beginners",
+                      "type": "text"
+                    },
+                    {
+                      "key": "level_id",
+                      "value": "{{level_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "category_id",
+                      "value": "{{category_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "thumbnail",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "preview_video",
+                      "value": "https://youtu.be/abcdefghijk",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "code": 422,
+              "status": "Unprocessable Entity",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"status\": [\n      \"The status field must be missing.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET show",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Illustrative HTTP 200",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ]
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Arabic basics\",\n    \"status\": \"draft\"\n  }\n}"
+            },
+            {
+              "name": "Illustrative HTTP 403",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ]
+              },
+              "code": 403,
+              "status": "Forbidden",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Access denied.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "PATCH update",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "_method",
+                  "value": "PATCH",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Arabic basics",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Arabic for beginners",
+                  "type": "text"
+                },
+                {
+                  "key": "level_id",
+                  "value": "{{level_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "category_id",
+                  "value": "{{category_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "thumbnail",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "preview_video",
+                  "value": "https://youtu.be/abcdefghijk",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Illustrative HTTP 200",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "_method",
+                      "value": "PATCH",
+                      "type": "text"
+                    },
+                    {
+                      "key": "title",
+                      "value": "Arabic basics",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Arabic for beginners",
+                      "type": "text"
+                    },
+                    {
+                      "key": "level_id",
+                      "value": "{{level_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "category_id",
+                      "value": "{{category_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "thumbnail",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "preview_video",
+                      "value": "https://youtu.be/abcdefghijk",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Arabic basics\",\n    \"status\": \"draft\"\n  }\n}"
+            },
+            {
+              "name": "Illustrative HTTP 403",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "_method",
+                      "value": "PATCH",
+                      "type": "text"
+                    },
+                    {
+                      "key": "title",
+                      "value": "Arabic basics",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Arabic for beginners",
+                      "type": "text"
+                    },
+                    {
+                      "key": "level_id",
+                      "value": "{{level_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "category_id",
+                      "value": "{{category_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "thumbnail",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "preview_video",
+                      "value": "https://youtu.be/abcdefghijk",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "code": 403,
+              "status": "Forbidden",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Access denied.\"\n}"
+            },
+            {
+              "name": "Illustrative HTTP 422",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "_method",
+                      "value": "PATCH",
+                      "type": "text"
+                    },
+                    {
+                      "key": "title",
+                      "value": "Arabic basics",
+                      "type": "text"
+                    },
+                    {
+                      "key": "description",
+                      "value": "Arabic for beginners",
+                      "type": "text"
+                    },
+                    {
+                      "key": "level_id",
+                      "value": "{{level_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "category_id",
+                      "value": "{{category_id}}",
+                      "type": "text"
+                    },
+                    {
+                      "key": "thumbnail",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "preview_video",
+                      "value": "https://youtu.be/abcdefghijk",
+                      "type": "text"
+                    }
+                  ]
+                }
+              },
+              "code": 422,
+              "status": "Unprocessable Entity",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"status\": [\n      \"The status field must be missing.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PUT update course metadata",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Arabic basics\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Illustrative HTTP 200",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"title\":\"Arabic basics\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Arabic basics\",\n    \"status\": \"draft\"\n  }\n}"
+            },
+            {
+              "name": "Illustrative HTTP 403",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"title\":\"Arabic basics\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 403,
+              "status": "Forbidden",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Access denied.\"\n}"
+            },
+            {
+              "name": "Illustrative HTTP 422",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"title\":\"Arabic basics\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "code": 422,
+              "status": "Unprocessable Entity",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"status\": [\n      \"The status field must be missing.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Publish or republish course",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/publish",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Course status', () => pm.expect(pm.response.json().data.status).to.eql('published'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Illustrative HTTP 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}/publish",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Arabic basics\",\n    \"status\": \"published\"\n  }\n}"
+            },
+            {
+              "name": "Illustrative HTTP 403",
+              "originalRequest": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}/publish",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ]
+              },
+              "code": 403,
+              "status": "Forbidden",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Access denied.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "PATCH archive",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/archive",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test('Course status', () => pm.expect(pm.response.json().data.status).to.eql('archived'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Illustrative HTTP 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}/archive",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ]
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Arabic basics\",\n    \"status\": \"archived\"\n  }\n}"
+            },
+            {
+              "name": "Illustrative HTTP 403",
+              "originalRequest": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/instructor/courses/{{course_id}}/archive",
+                "description": " Expected HTTP 200.",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_url}}"
+                  },
+                  {
+                    "key": "Referer",
+                    "value": "{{frontend_url}}/"
+                  }
+                ]
+              },
+              "code": 403,
+              "status": "Forbidden",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Access denied.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "DELETE destroy",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}",
+            "description": " Expected HTTP 204.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter published",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses?status=published&per_page=10",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter archived",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses?status=archived&per_page=10",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Lessons",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/lessons",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST store",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/lessons",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Greetings\",\n  \"duration_seconds\": 90,\n  \"video_url\": \"https://youtu.be/abcdefghijk\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid host",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/lessons",
+            "description": " Expected HTTP 422.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Greetings\",\n  \"duration_seconds\": 90,\n  \"video_url\": \"https://example.org/abcdefghijk\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH reorder",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/lessons/reorder",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    2,\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET show",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/lessons/{{lesson_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH update",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/lessons/{{lesson_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Welcome\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE destroy",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/lessons/{{lesson_id}}",
+            "description": " Expected HTTP 204.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 Quizzes",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes?status=draft&page=1",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST store",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Final\",\n  \"type\": \"course\",\n  \"passing_score\": 60,\n  \"max_attempts\": 3,\n  \"time_limit_minutes\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Draft exercise",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Final\",\n  \"type\": \"exercise\",\n  \"passing_score\": 60,\n  \"max_attempts\": 3,\n  \"time_limit_minutes\": 15,\n  \"lesson_id\": \"{{lesson_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Draft lesson",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Final\",\n  \"type\": \"lesson\",\n  \"passing_score\": 60,\n  \"max_attempts\": 3,\n  \"time_limit_minutes\": 15,\n  \"lesson_id\": \"{{lesson_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET show",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH update",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE destroy",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}",
+            "description": " Expected HTTP 204.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET attempts",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}/attempts?student_id={{student_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET attempt",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}/attempts/{{attempt_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 Questions",
+      "item": [
+        {
+          "name": "POST store",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}/questions",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question_text\": \"Choose the greeting\",\n  \"question_type\": \"mcq\",\n  \"options\": [\n    \"مرحبا\",\n    \"كتاب\"\n  ],\n  \"correct_answer\": {\n    \"value\": \"مرحبا\"\n  },\n  \"points\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Draft with audio and image",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}/questions",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "question_text",
+                  "value": "Listen",
+                  "type": "text"
+                },
+                {
+                  "key": "question_type",
+                  "value": "listening",
+                  "type": "text"
+                },
+                {
+                  "key": "correct_answer[value]",
+                  "value": "Hello",
+                  "type": "text"
+                },
+                {
+                  "key": "audio_url",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "image_url",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH reorder",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}/questions/reorder",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    2,\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH update",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}/questions/{{question_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"points\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE destroy",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}/questions/{{question_id}}",
+            "description": " Expected HTTP 204.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 AI",
+      "item": [
+        {
+          "name": "POST preview",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/ai/preview",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task\": \"quiz\",\n  \"course_id\": \"{{course_id}}\",\n  \"content\": \"Arabic greetings and introductions. Hello is مرحبا.\",\n  \"count\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "exercise",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/ai/preview",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task\": \"exercise\",\n  \"course_id\": \"{{course_id}}\",\n  \"content\": \"Arabic greetings and introductions. Hello is مرحبا.\",\n  \"count\": 10,\n  \"student_id\": \"{{student_id}}\",\n  \"lesson_id\": \"{{lesson_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "student-insights",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/ai/preview",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task\": \"student-insights\",\n  \"course_id\": \"{{course_id}}\",\n  \"content\": \"Arabic greetings and introductions. Hello is مرحبا.\",\n  \"count\": 10,\n  \"student_id\": \"{{student_id}}\",\n  \"lesson_id\": \"{{lesson_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "feedback",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/ai/preview",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task\": \"feedback\",\n  \"course_id\": \"{{course_id}}\",\n  \"content\": \"Arabic greetings and introductions. Hello is مرحبا.\",\n  \"count\": 10,\n  \"student_id\": \"{{student_id}}\",\n  \"lesson_id\": \"{{lesson_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "course-insights",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/ai/preview",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task\": \"course-insights\",\n  \"course_id\": \"{{course_id}}\",\n  \"content\": \"Arabic greetings and introductions. Hello is مرحبا.\",\n  \"count\": 10,\n  \"student_id\": \"{{student_id}}\",\n  \"lesson_id\": \"{{lesson_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST confirm",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/courses/{{course_id}}/quizzes/{{quiz_id}}/ai/confirm",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"questions\": [\n    {\n      \"question_text\": \"Choose the greeting\",\n      \"question_type\": \"mcq\",\n      \"options\": [\n        \"مرحبا\",\n        \"كتاب\"\n      ],\n      \"correct_answer\": {\n        \"value\": \"مرحبا\"\n      },\n      \"points\": 1\n    }\n  ],\n  \"confirmed\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10 Students",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/students?course_id={{course_id}}&per_page=10",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET show",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/students/{{student_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11 Reports",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/reports?date_from=2026-01-01&date_to=2026-12-31",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET export",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/reports/export?course_id={{course_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "12 Earnings",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/earnings?currency=USD",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "13 Withdrawals",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/withdrawals",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST store",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/instructor/withdrawals",
+            "description": " Expected HTTP 201.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"5.00\",\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET show",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/withdrawals/{{withdrawal_id}}",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "14 Reviews",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/reviews?course_id={{course_id}}&course_rating=5",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "15 Notifications",
+      "item": [
+        {
+          "name": "GET index",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/notifications",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET unread",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/instructor/notifications/unread-count",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH readAll",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/notifications/read-all",
+            "description": " Expected HTTP 204.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/instructor/notifications/{{notification_id}}/read",
+            "description": " Expected HTTP 200.",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_url}}"
+              },
+              {
+                "key": "Referer",
+                "value": "{{frontend_url}}/"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.headers.get('Content-Type')?.includes('application/json')) pm.test('Success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

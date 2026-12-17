@@ -10,6 +10,8 @@ use App\Models\Level;
 use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -53,6 +55,7 @@ class ApiTest extends TestCase
         $lesson = $course->lessons()->create(['title' => 'Lesson one', 'video_url' => 'private-video', 'duration_seconds' => 100, 'sort_order' => 1]);
         $student = User::factory()->create(['level_id' => $level->id])->fresh();
 
+        $this->subscribe($student);
         $this->actingAs($student, 'student')->getJson('/api/courses/'.$course->id.'/lessons/'.$lesson->id)->assertForbidden();
         $this->postJson('/api/student/courses/'.$course->id.'/enroll')->assertCreated();
         $this->getJson('/api/courses/'.$course->id.'/lessons/'.$lesson->id)->assertOk()->assertJsonPath('data.video_url', 'private-video');
@@ -118,6 +121,7 @@ class ApiTest extends TestCase
         $quiz->save();
         $question = $this->question($quiz, 1);
 
+        $this->subscribe($student);
         $this->actingAs($student, 'student')->postJson('/api/student/courses/'.$course->id.'/enroll')->assertCreated();
         $question->explanation = 'Hidden explanation';
         $question->save();
@@ -230,14 +234,14 @@ class ApiTest extends TestCase
 
     private function instructor(string $email): Instructor
     {
-        $instructor = new Instructor(['name' => 'Teacher', 'phone' => '123', 'specialization' => 'Arabic', 'qualification' => 'Degree']);
+        $instructor = new Instructor(['name' => 'Teacher', 'phone' => '123']);
         $instructor->email = $email;
         $instructor->password = 'password123';
-        $instructor->cv = 'cv.pdf';
-        $instructor->certificates = [];
-        $instructor->approval_status = 'approved';
         $instructor->status = 'active';
         $instructor->save();
+        $application = $instructor->application()->create(['specialization' => 'Arabic', 'qualification' => 'Degree', 'cv' => 'cv.pdf', 'certificates' => []]);
+        $application->approval_status = 'approved';
+        $application->save();
 
         return $instructor;
     }
@@ -252,5 +256,143 @@ class ApiTest extends TestCase
         $course->save();
 
         return $course;
+    }
+
+    private function subscribe(User $student): Subscription
+    {
+        $plan = new SubscriptionPlan(['name' => 'Monthly', 'billing_cycle' => 'monthly']);
+        $plan->price = '10.00';
+        $plan->save();
+        $subscription = new Subscription;
+        $subscription->plan_id = $plan->id;
+        $subscription->starts_at = now()->subDay();
+        $subscription->ends_at = now()->addMonth();
+        $subscription->status = 'active';
+        $student->subscriptions()->save($subscription);
+
+        return $subscription;
+    }
+
+    public function test_subscription_and_level_gate_preserves_public_previews(): void
+    {
+        $advanced = Level::create(['name' => 'Advanced', 'sort_order' => 3]);
+        $beginner = Level::create(['name' => 'Beginner', 'sort_order' => 1]);
+        $category = Category::create(['name' => 'Grammar', 'image' => 'grammar.jpg']);
+        $owner = $this->instructor('teacher@example.test');
+        $course = $this->course($owner, $category, $advanced, 'Grammar', 'published');
+        $easy = $this->course($owner, $category, $beginner, 'Basics', 'published');
+        $url = '/api/student/courses/'.$course->id.'/enroll';
+        $this->getJson('/api/courses/'.$course->id)->assertOk();
+        $student = User::factory()->create(['level_id' => $beginner->id])->refresh();
+        $this->actingAs($student, 'student')->postJson($url)->assertForbidden();
+        $subscription = $this->subscribe($student);
+        $this->postJson($url)->assertForbidden();
+        $student->level_id = $advanced->id;
+        $student->save();
+        $student->refresh();
+        $subscription->status = 'trialing';
+        $subscription->trial_starts_at = now()->subDays(2);
+        $subscription->trial_ends_at = now()->subMinute();
+        $subscription->save();
+        $this->postJson($url)->assertForbidden();
+        $subscription->trial_ends_at = now()->addDay();
+        $subscription->save();
+        $this->postJson($url)->assertCreated();
+        $this->postJson('/api/student/courses/'.$easy->id.'/enroll')->assertCreated();
+        $subscription->status = 'expired';
+        $subscription->save();
+        $this->getJson('/api/student/courses/'.$course->id.'/quizzes')->assertForbidden();
+        $this->getJson('/api/courses/'.$course->id)->assertOk();
+        $subscription->status = 'active';
+        $subscription->save();
+        $this->getJson('/api/student/courses/'.$course->id.'/quizzes')->assertOk();
+    }
+
+    public function test_archiving_and_renewal_preserve_study_history(): void
+    {
+        $level = Level::create(['name' => 'Beginner', 'sort_order' => 1]);
+        $teacher = $this->instructor('teacher@example.test');
+        $course = $this->course($teacher, Category::create(['name' => 'Grammar', 'image' => 'test.png']), $level, 'Grammar', 'published');
+        foreach ([1, 2] as $order) {
+            $lessons[$order] = $course->lessons()->create(['title' => 'Lesson '.$order, 'video_url' => 'private', 'sort_order' => $order, 'duration_seconds' => 60]);
+        }
+        $student = User::factory()->create(['level_id' => $level->id])->refresh();
+        $subscription = $this->subscribe($student);
+        $manage = '/api/instructor/courses/'.$course->id;
+        $base = '/api/student/courses/'.$course->id;
+        $public = '/api/courses/'.$course->id;
+        $video = $public.'/lessons/'.$lessons[2]->id;
+        $this->actingAs($student, 'student')->patchJson($manage.'/archive')->assertForbidden();
+        $id = $this->postJson($base.'/enroll')->assertCreated()->json('data.id');
+        $progress = '/api/student/enrollments/'.$id.'/lessons/';
+        $this->getJson($video)->assertForbidden();
+        $this->postJson($progress.$lessons[2]->id.'/complete')->assertForbidden();
+        $this->postJson($progress.$lessons[1]->id.'/complete')->assertOk();
+        foreach (['course', 'lesson', 'exercise'] as $type) {
+            $quiz = new Quiz(['title' => $type]);
+            $quiz->type = $type;
+            $quiz->status = 'published';
+            if ($type === 'course') {
+                $quiz->course_id = $course->id;
+            } else {
+                $quiz->lesson_id = $lessons[2]->id;
+            }
+            $quiz->save();
+            $answers = [];
+            $count = match ($type) {
+                'course' => 10,'lesson' => 5,default => 1
+            };
+            for ($number = 1; $number <= $count; $number++) {
+                $answers[] = ['question_id' => $this->question($quiz, $number)->id, 'value' => 'A'];
+            }
+            $assessments[$base.'/quizzes/'.$quiz->id] = ['answers' => $answers];
+        }
+        $exam = array_key_first($assessments);
+        $this->postJson($exam.'/submit', $assessments[$exam])->assertCreated();
+        Auth::forgetGuards();
+        $this->actingAs($teacher, 'instructor')->patchJson($manage.'/archive')->assertJsonPath('data.status', 'archived');
+        $this->getJson('/api/courses')->assertJsonPath('data.total', 0);
+        $this->getJson('/api/instructor/courses?status=archived')->assertJsonPath('data.total', 1);
+        $this->assertDatabaseCount('enrollments', 1);
+        $this->assertDatabaseCount('lessons', 2);
+        $this->assertDatabaseCount('progress', 1);
+        $this->assertDatabaseCount('questions', 16);
+        $this->assertDatabaseCount('quizzes', 3);
+        $this->assertDatabaseCount('quiz_attempts', 1);
+        Auth::forgetGuards();
+        $this->getJson('/api/courses')->assertJsonPath('data.total', 0);
+        $this->getJson($public)->assertNotFound();
+        $new = User::factory()->create(['level_id' => $level->id])->refresh();
+        $this->subscribe($new);
+        $this->actingAs($new, 'student')->postJson($base.'/enroll')->assertNotFound();
+        $this->getJson($video)->assertForbidden();
+        Auth::forgetGuards();
+        $this->actingAs($student, 'student')->getJson('/api/student/enrollments')->assertJsonPath('data.data.0.course.status', 'archived');
+        $this->getJson($public)->assertOk();
+        $this->getJson($public.'/lessons')->assertOk();
+        $this->getJson($video)->assertOk();
+        $subscription->ends_at = now()->subSecond();
+        $subscription->save();
+        $this->getJson($video)->assertForbidden();
+        $this->getJson($exam)->assertForbidden();
+        $this->postJson($exam.'/submit', $assessments[$exam])->assertForbidden();
+        $this->postJson($progress.$lessons[2]->id.'/complete')->assertForbidden();
+        $this->assertDatabaseCount('progress', 1);
+        $subscription->ends_at = now()->addMonth();
+        $subscription->save();
+        $this->getJson($video)->assertOk();
+        $this->getJson($base.'/quizzes')->assertJsonPath('data.total', 3);
+        foreach ($assessments as $url => $submission) {
+            $this->getJson($url)->assertOk()->assertDontSee('correct_answer');
+            $this->postJson($url.'/submit', $submission)->assertCreated()->assertJsonPath('data.score', '100.00');
+        }
+        $this->postJson($progress.$lessons[2]->id.'/complete')->assertJsonPath('data.status', 'completed');
+        Auth::forgetGuards();
+        $this->actingAs($teacher, 'instructor')->patchJson($manage.'/publish')->assertJsonPath('data.status', 'published');
+        Auth::forgetGuards();
+        $this->getJson('/api/courses')->assertJsonPath('data.total', 1);
+        $this->assertDatabaseCount('progress', 2);
+        $this->assertDatabaseCount('quiz_attempts', 4);
+        $this->actingAs($new, 'student')->postJson($base.'/enroll')->assertCreated();
     }
 }

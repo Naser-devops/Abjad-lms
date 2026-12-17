@@ -17,7 +17,7 @@ class InstructorController extends Controller
         $studentCount = DB::table('enrollments')->join('courses', 'courses.id', '=', 'enrollments.course_id')
             ->whereNull('courses.deleted_at')->whereColumn('courses.instructor_id', 'instructors.id')
             ->selectRaw('COUNT(DISTINCT enrollments.user_id)');
-        $query = Instructor::query()->withCount('courses')->withAvg('reviews', 'instructor_rating')
+        $query = Instructor::with('application')->withCount('courses')->withAvg('reviews', 'instructor_rating')
             ->addSelect(['enrolled_students_count' => $studentCount]);
         if (! empty($data['search'])) {
             $query->where(fn ($q) => $q->where('name', 'like', '%'.$data['search'].'%')->orWhere('email', 'like', '%'.$data['search'].'%'));
@@ -26,7 +26,7 @@ class InstructorController extends Controller
             $query->where('status', $data['status']);
         }
         if (isset($data['approval_status'])) {
-            $query->where('approval_status', $data['approval_status']);
+            $query->whereRelation('application', 'approval_status', $data['approval_status']);
         }
         if (isset($data['date_from'])) {
             $query->whereDate('created_at', '>=', $data['date_from']);
@@ -45,14 +45,14 @@ class InstructorController extends Controller
         $instructor->enrolled_students_count = Enrollment::whereHas('course', fn ($q) => $q->where('instructor_id', $instructor->id))
             ->distinct()->count('user_id');
 
-        return response()->json(['success' => true, 'data' => $instructor->makeVisible(['cv', 'certificates'])]);
+        return response()->json(['success' => true, 'data' => $instructor->load('application')]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => 'required|email|max:255|unique:instructors,email',
+            'email' => 'required|email|max:255|unique:users,email|unique:instructors,email|unique:admins,email',
             'password' => 'required|string|min:8|confirmed',
             'phone' => 'required|string|max:30',
             'specialization' => 'required|string|max:255',
@@ -69,20 +69,25 @@ class InstructorController extends Controller
         $instructor = new Instructor($data);
         $instructor->email = $data['email'];
         $instructor->password = $data['password'];
-        $instructor->cv = $data['cv'];
-        $instructor->certificates = $data['certificates'];
-        $instructor->status = $data['status'] ?? 'active';
-        $instructor->approval_status = 'pending';
-        $instructor->save();
 
-        return response()->json(['success' => true, 'data' => $instructor->fresh()], 201);
+        $instructor->status = $data['status'] ?? 'active';
+        DB::transaction(function () use ($instructor, $data) {
+            $instructor->save();
+            $instructor->application()->create($data);
+        });
+
+        return response()->json(['success' => true, 'data' => $instructor->fresh('application')], 201);
     }
 
     public function updateInstructor(Request $request, Instructor $instructor)
     {
         $data = $request->validate([
             'name' => 'sometimes|required|string|max:100',
-            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('instructors', 'email')->ignore($instructor->id)],
+            'email' => ['sometimes', 'required', 'email', 'max:255',
+                Rule::unique('instructors', 'email')->ignore($instructor->id),
+                'unique:users,email',
+                'unique:admins,email',
+            ],
             'password' => 'sometimes|required|string|min:8|confirmed',
             'phone' => 'sometimes|required|string|max:30',
             'specialization' => 'sometimes|required|string|max:255',
@@ -97,14 +102,20 @@ class InstructorController extends Controller
             'status' => 'sometimes|required|in:active,suspended',
         ]);
         $instructor->fill($data);
-        foreach (['email', 'password', 'cv', 'certificates', 'status'] as $field) {
+        foreach (['email', 'password', 'status'] as $field) {
             if (array_key_exists($field, $data)) {
                 $instructor->$field = $data[$field];
             }
         }
-        $instructor->save();
+        DB::transaction(function () use ($instructor, $data) {
+            $instructor->save();
+            $professional = collect($data)->only(['specialization', 'qualification', 'experience_years', 'cv', 'certificates'])->all();
+            if ($professional) {
+                $instructor->application()->firstOrFail()->update($professional);
+            }
+        });
 
-        return response()->json(['success' => true, 'data' => $instructor]);
+        return response()->json(['success' => true, 'data' => $instructor->load('application')]);
     }
 
     public function destroy(Instructor $instructor)

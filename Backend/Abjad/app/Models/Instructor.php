@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -18,25 +19,23 @@ class Instructor extends Authenticatable
         'phone',
         'nationality',
         'bio',
-        'specialization',
-        'experience_years',
-        'qualification',
     ];
 
     protected $hidden = [
         'password',
         'google_id',
-        'cv',
-        'certificates',
     ];
 
     protected function casts(): array
     {
         return [
             'password' => 'hashed',
-            'certificates' => 'array',
-            'reviewed_at' => 'datetime',
         ];
+    }
+
+    public function application(): HasOne
+    {
+        return $this->hasOne(InstructorApplication::class);
     }
 
     public function courses(): HasMany
