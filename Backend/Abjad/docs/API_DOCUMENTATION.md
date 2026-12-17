@@ -1,5 +1,7 @@
 # ABJAD REST API
 
+Controllers are organized under `app/Http/Controllers/Api`: shared authentication in `AuthController.php`, and endpoint controllers in `Admin/`, `Instructor/`, `Student/`, and `Public/`. Existing student, instructor, and public URLs remain available.
+
 ## Connection and responses
 
 Routes live under `/api` and use **Laravel Sanctum SPA cookie authentication**. Protected routes use `auth:sanctum` plus role middleware. The browser must send its session cookie, and POST/PATCH/DELETE requests must send the CSRF token. Send `Accept: application/json` for JSON errors. There is no bearer token endpoint.
@@ -119,27 +121,65 @@ All instructor mutations check course ownership in the backend. An approved inst
 
 ## Admin
 
+Every `/api/admin/*` endpoint below requires `auth:sanctum` and the authenticated `Admin` role. The `Admin` table has no account-status column, so no additional admin status check can be applied. Students and instructors receive 403. Admins manage the platform; they do not edit lessons, quizzes, questions, or grades.
+
 | Method | URL | Body / search / filters / sorting |
 | --- | --- | --- |
-| GET | `/api/admin/dashboard` | Real counts, paid payment sum, total and completed enrollments, recent students and instructors, top courses, enrollment chart data. |
+| GET | `/api/admin/dashboard` | Counts for students, instructors, approvals, courses, and enrollments; six-month registration/enrollment charts (including zero months); status and level distributions; five most recent students, instructors, pending applications, and top enrolled courses. Existing `confirmed_revenue` is the sum of stored paid payments, not verified gateway revenue. |
 | GET | `/api/admin/payments` | All subscription payments; `status`, `payment_method`, `date_from`, `date_to`; sort `id,amount,paid_at,created_at`. |
 | GET | `/api/admin/plans` | All plans, including inactive; public plan search/sort parameters. |
 | POST | `/api/admin/plans` | `name`, `billing_cycle`, `price`; optional `description`, `currency`, `is_active`. |
 | PATCH | `/api/admin/plans/{plan}` | Update plan fields. |
 | DELETE | `/api/admin/plans/{plan}` | Only when unused. |
-| GET | `/api/admin/students` | `search` name/email; `status`, `level_id`; sort `id,name,email,created_at`. |
-| GET | `/api/admin/students/{student}` | Student details. |
-| PATCH | `/api/admin/students/{student}` | `{ "status": "active" }` or `suspended`. |
-| GET | `/api/admin/instructors` | `search` name/email; `status`, `approval_status`; sort `id,name,email,created_at`. |
-| GET | `/api/admin/instructors/{instructor}` | Instructor details. |
-| PATCH | `/api/admin/instructors/{instructor}` | `{ "status": "active" }` or `suspended`. |
-| POST | `/api/admin/instructors/{instructor}/review` | `{ "approval_status": "approved" }` or `rejected` with `rejection_reason`. Pending only. |
+| GET | `/api/admin/users` | Unified students and instructors. `search` name/email; `role=student|instructor`, `status`, `date_from`, `date_to`; sort `id,name,email,role,status,created_at`. Each row has `role` and `id` because numeric IDs may overlap. |
+| GET | `/api/admin/students` | `search` name/email; `status`, `level_id`, `placement_test_taken`, `date_from`, `date_to`; sort `id,name,email,created_at`. Includes enrollment and completed-course counts. |
+| POST | `/api/admin/students` | `name`, `email`, `password`, `password_confirmation`, `level_id`; optional `status`, `phone`, `nationality`, `native_language`, `image`. |
+| GET | `/api/admin/students/{student}` | Profile, level, enrollment and completed-course counts. |
+| PATCH | `/api/admin/students/{student}` | Update allowed profile fields, email, password (with confirmation), level, or `status=active|suspended`. |
+| DELETE | `/api/admin/students/{student}` | Soft-delete only when no enrollments, attempts, subscriptions, or reviews exist; otherwise 409. |
+| GET | `/api/admin/instructors` | `search` name/email; `status`, `approval_status`, `date_from`, `date_to`; sort `id,name,email,created_at`. Includes course count, enrolled-student count, and average instructor rating. |
+| POST | `/api/admin/instructors` | `name`, `email`, `password`, `password_confirmation`, `phone`, `specialization`, `qualification`, `cv`, `certificates`; optional profile fields and `status`. New applications remain pending. |
+| GET | `/api/admin/instructors/{instructor}` | Profile, CV/certificates, approval status, course and enrolled-student counts, rating. |
+| PATCH | `/api/admin/instructors/{instructor}` | Update allowed profile fields, password, or account status. Approval changes use the application endpoints. |
+| DELETE | `/api/admin/instructors/{instructor}` | Soft-delete only when no courses, earnings, or withdrawals exist; otherwise 409. |
+| GET | `/api/admin/instructor-applications` | `search` name/email, `approval_status`, `date_from`, `date_to`; sort `id,name,email,created_at`. |
+| GET | `/api/admin/instructor-applications/{instructor}` | Application details including CV and certificates. |
+| PATCH | `/api/admin/instructor-applications/{instructor}/approve` | Approve a pending application. |
+| PATCH | `/api/admin/instructor-applications/{instructor}/reject` | `{ "rejection_reason": "..." }`; reject a pending application. |
+| POST | `/api/admin/instructors/{instructor}/review` | Existing compatible endpoint: `{ "approval_status": "approved" }` or `rejected` with `rejection_reason`. Pending only. |
+| GET | `/api/admin/courses` | All course statuses. `search` title/instructor, `category_id`, `level_id`, `instructor_id`, `status`, `date_field=created_at|published_at`, `date_from`, `date_to`; sort `id,title,created_at,published_at`. |
+| GET | `/api/admin/courses/{course}` | Instructor, category, level, enrollment counts, and ratings. |
+| PATCH | `/api/admin/courses/{course}/status` | `{ "status": "archived" }` to remove a course from catalog/new enrollments; `{ "status": "draft" }` restores an archived course for instructor review. Admin cannot publish or edit content. |
+| GET | `/api/admin/categories` | Same paginated list as public route, with inactive categories visible to admin. |
+| GET | `/api/admin/categories/{category}` | Category details including inactive ones. |
 | POST | `/api/admin/categories` | `name`, `image`; optional `description`, `status`. |
 | PATCH | `/api/admin/categories/{category}` | Update fields. |
 | DELETE | `/api/admin/categories/{category}` | Only when unused. |
+| GET | `/api/admin/levels` | Same paginated level list as public route. |
+| GET | `/api/admin/levels/{level}` | Level details. |
 | POST | `/api/admin/levels` | `name`, `sort_order`. |
-| PATCH | `/api/admin/levels/{level}` | Update fields. |
-| DELETE | `/api/admin/levels/{level}` | Only when unused. |
+| PATCH | `/api/admin/levels/{level}` | Update fields; placement level names cannot be changed. |
+| DELETE | `/api/admin/levels/{level}` | Only when unused and not named Beginner, Intermediate, or Advanced. |
+| GET | `/api/admin/enrollments` | `search` student name/email/course, `course_id`, `student_id`, `instructor_id`, `status`, `date_from`, `date_to`; sort `id,enrolled_at,completed_at,created_at`. Includes student, course, instructor, and completed lesson count. |
+| GET | `/api/admin/enrollments/{enrollment}` | Enrollment details and lesson progress. |
+| PATCH | `/api/admin/enrollments/{enrollment}/status` | `{ "status": "active" }` or `completed`. A completed status requires every lesson to be marked complete; the endpoint never creates progress or changes grades. |
+| GET | `/api/admin/reports/users` | Registrations and account status counts; six-month student/instructor trends. |
+| GET | `/api/admin/reports/courses` | Counts by status/category/level and five most enrolled courses. |
+| GET | `/api/admin/reports/enrollments` | Status counts, completion rate, six-month trend. |
+| GET | `/api/admin/reports/levels` | Student counts per level and placement completion counts. |
+| GET | `/api/admin/reports/{report}/export` | CSV aggregate export for `users`, `courses`, `enrollments`, or `levels`. CSV cells beginning with spreadsheet formula characters are escaped. |
+
+Admin management lists use `page`, `per_page` (default 10, maximum 100), whitelisted `sort_by`, and `sort_dir`. Date ranges use `date_from` and `date_to` (`YYYY-MM-DD`, inclusive). Invalid ranges return 422. Report JSON and CSV export accept the same date range. Monthly report charts show six calendar months ending with `date_to`'s month or the current month.
+
+Example account creation:
+
+```json
+{"name":"Student One","email":"student@example.com","password":"password123","password_confirmation":"password123","level_id":1}
+```
+
+Example unified user row: `{"id":1,"name":"Student One","email":"student@example.com","status":"active","created_at":"...","role":"student","approval_status":null}`. An instructor may also have `id: 1`; use `role` and `id` together. Example dashboard chart: `{"labels":["2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"],"values":[0,0,1,0,2,3]}`. These values are illustrative; the API calculates real counts.
+
+Archived courses leave the public catalog and reject new enrollment. Existing enrolled students can still open a known lesson URL and published quizzes; the public lesson list is hidden for archived courses. The team should decide whether moderation must also revoke existing access before using archive as a content block.
 
 ## Current schema and integration limits
 
@@ -148,3 +188,4 @@ All instructor mutations check course ownership in the backend. An approved inst
 - There are no course sections, reading material entities, or learning history beyond lesson progress and timestamps.
 - Gemini text conversation uses `GEMINI_API_KEY` and `GEMINI_MODEL` on the backend. No model is assumed. No server audio transport or conversation storage exists; microphone speech transcription and avatar behavior are frontend concerns pending a separate contract.
 - `QuizAttempt` has a `time_limit_minutes` setting but no reliable server-started attempt flow yet, so this release does not enforce time limits. Only two question types have a defined grading contract.
+- No persistent platform settings model or table exists. No `/api/admin/settings` endpoint is registered, and `.env` and secrets cannot be changed through this API. The smallest future change would be a dedicated key/value settings table with an allowlist of non-secret keys, subject to team approval.
