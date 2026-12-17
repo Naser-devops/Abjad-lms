@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Instructor;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class InstructorApplicationController extends Controller
 {
@@ -20,18 +21,18 @@ class InstructorApplicationController extends Controller
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:100',
         ]);
-        $query = Instructor::query();
+        $query = Instructor::has('application')->with('application');
         if (! empty($data['search'])) {
             $query->where(fn ($q) => $q->where('name', 'like', '%'.$data['search'].'%')->orWhere('email', 'like', '%'.$data['search'].'%'));
         }
         if (isset($data['approval_status'])) {
-            $query->where('approval_status', $data['approval_status']);
+            $query->whereRelation('application', 'approval_status', $data['approval_status']);
         }
         if (isset($data['date_from'])) {
-            $query->whereDate('created_at', '>=', $data['date_from']);
+            $query->whereHas('application', fn ($application) => $application->whereDate('submitted_at', '>=', $data['date_from']));
         }
         if (isset($data['date_to'])) {
-            $query->whereDate('created_at', '<=', $data['date_to']);
+            $query->whereHas('application', fn ($application) => $application->whereDate('submitted_at', '<=', $data['date_to']));
         }
         $query->orderBy($data['sort_by'] ?? 'created_at', $data['sort_dir'] ?? 'desc')->orderBy('id');
 
@@ -40,7 +41,7 @@ class InstructorApplicationController extends Controller
 
     public function show(Instructor $instructor)
     {
-        return response()->json(['success' => true, 'data' => $instructor->makeVisible(['cv', 'certificates'])]);
+        return response()->json(['success' => true, 'data' => $instructor->application()->firstOrFail()->makeVisible(['cv', 'certificates'])]);
     }
 
     public function approve(Instructor $instructor)
@@ -64,14 +65,17 @@ class InstructorApplicationController extends Controller
 
     private function decide(Instructor $instructor, string $status, ?string $reason = null)
     {
-        if ($instructor->approval_status !== 'pending') {
-            return response()->json(['success' => false, 'message' => 'Request already reviewed.'], 409);
-        }
-        $instructor->approval_status = $status;
-        $instructor->rejection_reason = $status === 'rejected' ? $reason : null;
-        $instructor->reviewed_at = now();
-        $instructor->save();
+        return DB::transaction(function () use ($instructor, $status, $reason) {
+            $application = $instructor->application()->lockForUpdate()->firstOrFail();
+            if ($application->approval_status !== 'pending') {
+                return response()->json(['success' => false, 'message' => 'Request already reviewed.'], 409);
+            }
+            $application->approval_status = $status;
+            $application->rejection_reason = $status === 'rejected' ? $reason : null;
+            $application->reviewed_at = now();
+            $application->save();
 
-        return response()->json(['success' => true, 'data' => $instructor]);
+            return ['success' => true, 'data' => $application];
+        });
     }
 }

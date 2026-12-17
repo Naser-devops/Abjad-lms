@@ -3,109 +3,70 @@
 namespace App\Http\Controllers\Api\Instructor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Instructor\QuestionRequest;
 use App\Models\Course;
 use App\Models\Question;
 use App\Models\Quiz;
+use App\Services\Instructor\Assessments;
+use App\Services\Instructor\QuestionData;
+use App\Services\Instructor\Sequence;
+use App\Services\Instructor\Uploads;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
 
+// Validate and edit questions only while their assessment is an unused draft.
 class QuestionController extends Controller
 {
-    public function store(Request $request, Course $course, Quiz $quiz)
+    public function store(QuestionRequest $request, Course $course, Quiz $quiz, Uploads $uploads)
     {
-        $this->check($request, $course, $quiz);
-        if ($quiz->status !== 'draft' || $quiz->quizAttempts()->exists()) {
-            return response()->json(['success' => false, 'message' => 'Only an unused draft quiz can be edited.'], 409);
-        }
-        $data = $request->validate($this->rules($quiz));
-        $this->validateAnswer($data['question_type'], $data['options'] ?? null, $data['correct_answer']['value']);
-        $question = new Question($data);
-        $question->quiz_id = $quiz->id;
-        $question->correct_answer = $data['correct_answer'];
-        $question->points = $data['points'] ?? 1;
-        $question->save();
-
-        return response()->json(['success' => true, 'data' => $question->makeVisible('correct_answer')], 201);
+        return response()->json($this->save($request, $quiz, new Question, $uploads), 201);
     }
 
-    public function update(Request $request, Course $course, Quiz $quiz, Question $question)
+    public function update(QuestionRequest $request, Course $course, Quiz $quiz, Question $question, Uploads $uploads)
     {
-        $this->check($request, $course, $quiz);
-        abort_unless($question->quiz_id === $quiz->id, 404);
-        if ($quiz->status !== 'draft' || $quiz->quizAttempts()->exists()) {
-            return response()->json(['success' => false, 'message' => 'Only an unused draft quiz can be edited.'], 409);
-        }
-        $data = $request->validate($this->rules($quiz, $question));
-        $this->validateAnswer(
-            $data['question_type'] ?? $question->question_type,
-            $data['options'] ?? $question->options,
-            $data['correct_answer']['value'] ?? $question->correct_answer['value'] ?? null
-        );
-        $question->fill($data);
-        if (isset($data['correct_answer'])) {
-            $question->correct_answer = $data['correct_answer'];
-        }
-        if (isset($data['points'])) {
-            $question->points = $data['points'];
-        }
-        $question->save();
-
-        return response()->json(['success' => true, 'data' => $question->makeVisible('correct_answer')]);
+        return $this->save($request, $quiz, $question, $uploads);
     }
 
-    public function destroy(Request $request, Course $course, Quiz $quiz, Question $question)
+    private function save(QuestionRequest $request, Quiz $quiz, Question $question, Uploads $uploads): array
     {
-        $this->check($request, $course, $quiz);
-        abort_unless($question->quiz_id === $quiz->id, 404);
-        if ($quiz->status !== 'draft' || $quiz->quizAttempts()->exists()) {
-            return response()->json(['success' => false, 'message' => 'Only an unused draft quiz can be edited.'], 409);
-        }
-        $question->delete();
+        $fields = ['image_url' => $question->image_url, 'audio_url' => $question->audio_url];
+
+        return $uploads->save($request->validated(), $fields, function ($data) use ($quiz, $question) {
+            // Validate the complete question after merging a partial update.
+            Assessments::editable($quiz);
+            $question->forceFill($data);
+            $question->sort_order ??= ($quiz->questions()->max('sort_order') ?? 0) + 1;
+            $duplicate = $quiz->questions()->where('sort_order', $question->sort_order);
+            if ($question->exists) {
+                $duplicate->whereKeyNot($question->id);
+            }
+            abort_if($duplicate->exists(), 422, 'Question position already used.');
+            $question->makeVisible('correct_answer');
+            QuestionData::validate($question->toArray());
+            $quiz->questions()->save($question);
+
+            return ['success' => true, 'data' => $question];
+        });
+    }
+
+    public function destroy(Course $course, Quiz $quiz, Question $question)
+    {
+        DB::transaction(function () use ($quiz, $question) {
+            Assessments::editable($quiz);
+            $question->delete();
+        });
 
         return response()->noContent();
     }
 
-    private function check(Request $request, Course $course, Quiz $quiz): void
+    public function reorder(Request $request, Course $course, Quiz $quiz, Sequence $sequence)
     {
-        abort_unless($request->user()->id === $course->instructor_id, 403);
-        abort_unless($quiz->course_id === $course->id && $quiz->type === 'course', 404);
-    }
+        $data = $request->validate(['ids' => 'required|array|list', 'ids.*' => 'integer|required|distinct']);
+        DB::transaction(function () use ($sequence, $quiz, $data) {
+            Assessments::editable($quiz);
+            $sequence->reorder($quiz->questions(), $data['ids']);
+        });
 
-    private function rules(Quiz $quiz, ?Question $question = null): array
-    {
-        $prefix = $question ? 'sometimes|' : '';
-
-        return [
-            'question_text' => $prefix.'required|string',
-            'question_type' => $prefix.'required|in:mcq,true_false',
-            'options' => 'nullable|array',
-            'options.*' => 'string|max:500|distinct',
-            'correct_answer' => $prefix.'required|array',
-            'correct_answer.value' => $prefix.'required|string|max:500',
-            'image_url' => 'nullable|string|max:500',
-            'audio_url' => 'nullable|string|max:500',
-            'explanation' => 'nullable|string',
-            'points' => 'sometimes|integer|min:1',
-            'sort_order' => [$question ? 'sometimes' : 'required', 'integer', 'min:0', Rule::unique('questions')->where('quiz_id', $quiz->id)->ignore($question?->id)],
-        ];
-    }
-
-    private function validateAnswer(string $type, ?array $options, ?string $answer): void
-    {
-        if ($answer === null) {
-            throw ValidationException::withMessages(['correct_answer.value' => 'A correct answer is required.']);
-        }
-        if ($type === 'mcq' && (! $options || count($options) < 2 || ! in_array($answer, $options, true))) {
-            throw ValidationException::withMessages(['correct_answer.value' => 'The correct answer must be one of at least two options.']);
-        }
-
-        if ($type === 'true_false' && ! in_array($answer, ['true', 'false'], true)) {
-            throw ValidationException::withMessages(['correct_answer.value' => 'The answer must be true or false.']);
-        }
-
-        if ($type === 'true_false' && $options !== null && ($options !== ['true', 'false'] && $options !== ['false', 'true'])) {
-            throw ValidationException::withMessages(['options' => 'True/false options must be true and false.']);
-        }
+        return ['success' => true, 'data' => $quiz->questions()->orderBy('sort_order')->get()];
     }
 }

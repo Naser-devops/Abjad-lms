@@ -46,9 +46,7 @@ class SanctumSpaTest extends TestCase
         $registered = $this->postJson('/api/register/instructor', [
             'name' => 'Teacher', 'email' => 'teacher@example.com',
             'password' => 'password123', 'password_confirmation' => 'password123',
-            'phone' => '123', 'specialization' => 'Arabic', 'experience_years' => 2,
-            'qualification' => 'Degree', 'cv' => 'cv.pdf', 'certificates' => ['certificate.pdf'],
-        ])->assertCreated()->assertJsonPath('data.approval_status', 'pending');
+        ])->assertCreated()->assertJsonPath('data.approval_status', 'incomplete');
         $this->rememberCookies($registered);
         $loggedIn = $this->postJson('/api/login', [
             'email' => 'teacher@example.com', 'password' => 'password123', 'role' => 'instructor',
@@ -81,7 +79,8 @@ class SanctumSpaTest extends TestCase
         $this->assertSame('http://localhost:5173', config('cors.allowed_origins')[0]);
         foreach (['/api/register/student', '/api/register/instructor'] as $path) {
             $registration = Route::getRoutes()->match(Request::create($path, 'POST'));
-            $this->assertContains('throttle:5,1', $registration->gatherMiddleware());
+            $limit = $path === '/api/register/instructor' ? 'throttle:5,1,instructor-registration' : 'throttle:5,1';
+            $this->assertContains($limit, $registration->gatherMiddleware());
         }
     }
 
@@ -105,6 +104,34 @@ class SanctumSpaTest extends TestCase
     {
         foreach ($response->headers->getCookies() as $cookie) {
             $this->withUnencryptedCookie($cookie->getName(), $cookie->getValue());
+        }
+    }
+
+    public function test_instructor_cookie_login_dashboard_and_logout(): void
+    {
+        $this->withHeader('Origin', 'http://localhost:5173')->withCredentials();
+        config(['instructor.approval_required' => false]);
+        $this->app['env'] = 'local';
+        try {
+            $csrf = $this->get('/sanctum/csrf-cookie')->assertNoContent();
+            $this->rememberCookies($csrf);
+            $this->postJson('/api/register/instructor', [])->assertStatus(419)->assertJsonPath('success', false);
+            $this->withHeader('X-CSRF-TOKEN', session()->token());
+            $data = ['name' => 'Teacher', 'email' => 'teacher@local.test', 'password' => 'password123', 'password_confirmation' => 'password123'];
+            $this->rememberCookies($this->postJson('/api/register/instructor', $data)->assertCreated());
+            $previous = session()->getId();
+            $login = $this->postJson('/api/login', ['email' => $data['email'], 'password' => $data['password'], 'role' => 'instructor'])->assertOk()->assertJsonMissingPath('data.account.password');
+            $this->assertNotSame($previous, session()->getId());
+            $this->rememberCookies($login);
+            Auth::forgetGuards();
+            $this->getJson('/api/instructor/me')->assertJsonPath('data.can_access_dashboard', true);
+            $this->getJson('/api/instructor/dashboard')->assertOk();
+            $this->withHeader('X-CSRF-TOKEN', session()->token());
+            $this->postJson('/api/instructor/logout')->assertNoContent();
+            Auth::forgetGuards();
+            $this->getJson('/api/instructor/me')->assertUnauthorized();
+        } finally {
+            $this->app['env'] = 'testing';
         }
     }
 }

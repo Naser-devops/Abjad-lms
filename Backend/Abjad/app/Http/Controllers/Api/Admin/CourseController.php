@@ -56,17 +56,4 @@ class CourseController extends Controller
 
         return response()->json(['success' => true, 'data' => $course]);
     }
-
-    public function updateStatus(Request $request, Course $course)
-    {
-        $data = $request->validate(['status' => 'required|in:archived,draft']);
-        if ($data['status'] === 'draft' && $course->status !== 'archived') {
-            return response()->json(['success' => false, 'message' => 'Only archived courses can be restored to draft.'], 409);
-        }
-        $course->status = $data['status'];
-        $course->published_at = null;
-        $course->save();
-
-        return response()->json(['success' => true, 'data' => $course]);
-    }
 }

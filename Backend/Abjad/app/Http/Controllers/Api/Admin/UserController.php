@@ -26,7 +26,7 @@ class UserController extends Controller
             ->selectRaw("'student' as role, NULL as approval_status");
         $instructors = DB::table('instructors')->whereNull('deleted_at')
             ->select('id', 'name', 'email', 'status', 'created_at')
-            ->selectRaw("'instructor' as role, approval_status");
+            ->selectRaw("'instructor' as role, (select approval_status from instructor_applications where instructor_id = instructors.id) as approval_status");
         $query = DB::query()->fromSub($students->unionAll($instructors), 'accounts');
         if (! empty($data['search'])) {
             $query->where(fn ($q) => $q->where('name', 'like', '%'.$data['search'].'%')->orWhere('email', 'like', '%'.$data['search'].'%'));

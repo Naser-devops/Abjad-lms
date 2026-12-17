@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Api\Public;
 
+use App\Http\Controllers\Api\Student\EnrollmentController;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureInstructorApproved;
 use App\Models\Admin;
 use App\Models\Course;
 use App\Models\Instructor;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -21,9 +24,10 @@ class CourseController extends Controller
         ]);
         $query = Course::query()->with(['instructor:id,name', 'category:id,name', 'level:id,name'])->withCount('enrollments');
         $viewer = Auth::guard('sanctum')->user();
-        $isInstructor = $viewer instanceof Instructor && $viewer->status === 'active' && $viewer->approval_status === 'approved';
+        $isInstructor = $viewer instanceof Instructor && EnsureInstructorApproved::allows($viewer);
         if ($isInstructor) {
-            $query->where('instructor_id', $viewer->id);
+            // Owners manage archived courses through the instructor list only.
+            $query->where('instructor_id', $viewer->id)->where('status', '!=', 'archived');
         } else {
             $query->where('status', 'published');
         }
@@ -51,8 +55,12 @@ class CourseController extends Controller
     public function show(Request $request, Course $course)
     {
         $viewer = Auth::guard('sanctum')->user();
-        $isOwner = $viewer instanceof Instructor && $viewer->id === $course->instructor_id && $viewer->status === 'active' && $viewer->approval_status === 'approved';
-        if ($course->status !== 'published' && ! $isOwner && ! ($viewer instanceof Admin)) {
+        $isOwner = $viewer instanceof Instructor
+            && $viewer->id === $course->instructor_id
+            && EnsureInstructorApproved::allows($viewer);
+        $canContinue = $course->status === 'archived' && $viewer instanceof User
+            && EnrollmentController::canStudy($viewer, $course);
+        if ($course->status !== 'published' && ! $isOwner && ! $canContinue && ! ($viewer instanceof Admin)) {
             abort(404);
         }
         $course->load(['instructor:id,name', 'category:id,name', 'level:id,name'])->loadCount('enrollments');
