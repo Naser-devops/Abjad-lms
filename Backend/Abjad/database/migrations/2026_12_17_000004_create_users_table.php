@@ -13,12 +13,21 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->string('name', 100);
             $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
-            $table->rememberToken();
+            $table->string('password')->nullable();
+            $table->string('google_id')->nullable()->unique();
+            $table->string('image')->nullable();
+            $table->string('phone', 30)->nullable();
+            $table->string('nationality', 100)->nullable();
+            $table->string('native_language', 100)->nullable();
+            $table->foreignId('level_id')->constrained('levels')->restrictOnDelete();
+            $table->boolean('placement_test_taken')->default(false);
+            $table->enum('status', ['active', 'suspended'])->default('active');
+            $table->json('badges')->nullable();
+            $table->unsignedInteger('points')->default(0);
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
