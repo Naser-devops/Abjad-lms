@@ -1,3 +1,4 @@
+import ApplicationDocuments from '../components/ApplicationDocuments'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Eye, Check, X } from 'lucide-react'
@@ -173,7 +174,7 @@ function InstructorApplicationsPage() {
                         <dd>{t(dialog.application.approval_status, { ns: 'common', defaultValue: dialog.application.approval_status })}</dd></div>
                     <div><dt className="font-medium">{t('applications.submitted')}</dt><dd>{formatDate(dialog.application.submitted_at)}</dd></div>
                 </dl>
-                <p className="mt-4 text-sm text-muted">{t('applications.documentsUnavailable')}</p>
+                <ApplicationDocuments instructorId={dialog.applicant.id} application={dialog.application} />
                 {dialog.application.approval_status === 'pending' && <div className="mt-4 flex flex-wrap gap-3">
                     <Button startIcon={<Check size={18} />} onClick={() => confirmDecision('approve', dialog.applicant)}>{t('applications.approve')}</Button>
                     <Button variant="danger" startIcon={<X size={18} />} onClick={() => confirmDecision('reject', dialog.applicant)}>{t('applications.reject')}</Button>

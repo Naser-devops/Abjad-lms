@@ -1,4 +1,44 @@
 {
+  "documents": {
+    "title": "Application documents",
+    "cv": "Download CV",
+    "certificate": "Certificate {{number}}",
+    "empty": "No documents submitted.",
+    "missing": "This file is unavailable.",
+    "failed": "Could not download this file. Try again."
+  },
+  "reports": {
+    "description": "Filter by the date the record was created or the student enrolled. Monthly charts show up to six months ending in the selected month.",
+    "export": "Export summary CSV",
+    "exportFailed": "Could not export the report. Try again.",
+    "type": "Report",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "reset": "Reset",
+    "pending": "Apply your filters to see the results.",
+    "invalid": "Check the dates. The end date must not precede the start date.",
+    "failed": "Unable to load the report. Select Apply to retry.",
+    "users": "Users",
+    "courses": "Courses",
+    "enrollments": "Enrollments",
+    "levels": "Levels",
+    "active": "Active",
+    "suspended": "Suspended",
+    "completed": "Completed",
+    "published": "Published",
+    "archived": "Archived",
+    "draft": "Draft",
+    "top": "Top courses by total enrollments",
+    "byCategory": "Courses by category",
+    "byLevel": "Courses by level",
+    "rate": "Completion rate",
+    "placed": "Completed placement test",
+    "waiting": "Awaiting placement test",
+    "monthlyStudents": "Student registrations by month",
+    "monthlyInstructors": "Instructor registrations by month",
+    "monthlyEnrollments": "Course enrollments by month"
+  },
   "plans": {
     "title": "Subscription Plans", "search": "Search plans...", "create": "Add Plan", "edit": "Edit Plan", "delete": "Delete Plan",
     "description": "Description", "cycle": "Billing Cycle", "monthly": "Monthly", "yearly": "Yearly", "allCycles": "All Cycles",
@@ -37,6 +77,7 @@
     "authRequired": "An admin session is required.", "failed": "Unable to load course information."
   },
   "levels": {
+    "fixedName": "This placement level can only be reordered.",
     "title": "Levels", "search": "Search levels...", "order": "Sort Order", "create": "Add Level",
     "edit": "Edit Level", "delete": "Delete Level", "confirmDelete": "Delete this level?",
     "created": "Level created.", "updated": "Level updated.", "deleted": "Level deleted.",
@@ -51,8 +92,7 @@
     "confirmApprove": "Approve this application?", "confirmReject": "Confirm rejection of this application.",
     "reason": "Rejection Reason", "reasonRequired": "A rejection reason is required.", "invalidReason": "Enter a valid rejection reason.",
     "approved": "Application approved.", "rejected": "Application rejected.", "reviewed": "This application has already been reviewed.",
-    "authRequired": "An admin session is required.", "failed": "Unable to complete the request.",
-    "documentsUnavailable": "Document links are unavailable from this API."
+    "authRequired": "An admin session is required.", "failed": "Unable to complete the request."
   },
   "instructors": {
     "title": "Instructors", "search": "Search instructors...", "view": "View Instructor",
@@ -108,8 +148,7 @@
     "emailRequired": "Email is required.",
     "emailInvalid": "Enter a valid email address.",
     "passwordRequired": "Password is required.",
-    "failed": "Unable to log in.",
-    "unavailable": "Login is not connected yet."
+    "failed": "Unable to log in."
   },
   "totalUsers": "Total Users",
   "totalStudents": "Total Students",
