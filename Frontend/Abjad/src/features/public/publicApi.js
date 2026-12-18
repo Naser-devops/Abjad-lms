@@ -43,11 +43,16 @@ export async function getPublicCourses() {
 }
 
 export async function getPublicCategories(signal) {
+  const categories = await getCategoryCatalog(1, signal, 6)
+  return categories.data
+}
+
+export async function getCategoryCatalog(page, signal, perPage = 9) {
   const response = await publicApi.get('/categories', {
-    params: { per_page: 6 },
+    params: { page, per_page: perPage },
     signal,
   })
-  return response.data.data.data
+  return response.data.data
 }
 
 export async function getCourseCatalog(params, signal) {

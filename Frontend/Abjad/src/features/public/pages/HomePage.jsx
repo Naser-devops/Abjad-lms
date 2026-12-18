@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
-import { AudioLines, BookOpen, ChartNoAxesColumn, Compass, Layers } from 'lucide-react'
+import { AudioLines, BookOpen, ChartNoAxesColumn, Compass } from 'lucide-react'
 import Avatar from '../../../components/common/Avatar'
 import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
@@ -9,6 +9,7 @@ import EmptyState from '../../../components/feedback/EmptyState'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import CourseCard from '../components/CourseCard'
+import CategoryCard from '../components/CategoryCard'
 import HomeHero from '../components/HomeHero'
 import { getPublicCategories } from '../publicApi'
 import { loadHomeCourses } from '../slices/coursesSlice'
@@ -119,14 +120,7 @@ export default function HomePage() {
         )}
         {categoryStatus === 'success' && categories.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.map(category => (
-              <Card className="home-card" key={category.id}>
-                <div className="flex items-center gap-3">
-                  <span className="home-icon"><Layers size={20} aria-hidden="true" /></span>
-                  <h3 className="text-lg" dir="auto">{category.name}</h3>
-                </div>
-              </Card>
-            ))}
+            {categories.map(category => <CategoryCard key={category.id} category={category} />)}
           </div>
         )}
       </section>

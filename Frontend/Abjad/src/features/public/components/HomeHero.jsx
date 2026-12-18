@@ -18,9 +18,9 @@ export default function HomeHero() {
           <Link className="home-hero-link" to="/courses">
             {t('hero.courses')} <ArrowRight className="rtl:rotate-180" size={18} aria-hidden="true" />
           </Link>
-          <a className="home-hero-link home-hero-link-outline" href="#home-categories">
+          <Link className="home-hero-link home-hero-link-outline" to="/categories">
             {t('hero.categories')}
-          </a>
+          </Link>
         </div>
       </div>
       <div className="home-hero-art" aria-hidden="true">

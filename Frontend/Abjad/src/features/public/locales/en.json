@@ -25,6 +25,13 @@
     "empty": "There are no categories to show yet.",
     "error": "We couldn’t load the categories."
   },
+  "categoryCatalog": {
+    "description": "Pick a topic to see the Arabic courses in that category.",
+    "listTitle": "All categories",
+    "open": "View courses",
+    "openNamed": "View courses in {{name}}",
+    "emptyPage": "There are no categories on this page."
+  },
   "instructors": { "title": "Meet the instructors" },
   "catalog": {
     "title": "Browse courses",

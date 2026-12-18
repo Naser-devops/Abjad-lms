@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import HomePage from "../features/public/pages/HomePage";
 import CoursesPage from "../features/public/pages/CoursesPage";
 import CourseDetailsPage from "../features/public/pages/CourseDetailsPage";
+import CategoriesPage from "../features/public/pages/CategoriesPage";
 import HomeFooterLinks from "../features/public/components/HomeFooterLinks";
 
 // Layouts
@@ -26,7 +27,7 @@ function AppRoutes() {
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses" }} footer={<HomeFooterLinks />} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories" }} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index
@@ -34,6 +35,7 @@ function AppRoutes() {
                 />
                 <Route path="courses" element={<CoursesPage />} />
                 <Route path="courses/:courseId" element={<CourseDetailsPage />} />
+                <Route path="categories" element={<CategoriesPage />} />
 
             </Route>
 

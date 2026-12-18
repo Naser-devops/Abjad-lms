@@ -12,9 +12,9 @@ export default function HomeFooterLinks() {
       <Link to="/courses" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
         {t('hero.courses')}
       </Link>
-      <a href="/#home-categories" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
+      <Link to="/categories" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
         {t('hero.categories')}
-      </a>
+      </Link>
     </nav>
   )
 }
