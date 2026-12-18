@@ -86,7 +86,7 @@ class QuizController extends Controller
             'per_page' => 'integer|between:1,100',
             'student_id' => 'integer',
         ]);
-        $query = $quiz->quizAttempts()->with('user:id,name')->latest('submitted_at');
+        $query = $quiz->quizAttempts()->whereNotNull('submitted_at')->with('user:id,name')->latest('submitted_at');
         if (isset($data['student_id'])) {
             $query->where('user_id', $data['student_id']);
         }
@@ -98,6 +98,6 @@ class QuizController extends Controller
     {
         abort_unless(ctype_digit($attempt), 404);
 
-        return ['success' => true, 'data' => $quiz->quizAttempts()->with('user:id,name')->findOrFail($attempt)];
+        return ['success' => true, 'data' => $quiz->quizAttempts()->whereNotNull('submitted_at')->with('user:id,name')->findOrFail($attempt)];
     }
 }
