@@ -1,5 +1,22 @@
 {
   "required": "This field is required.",
   "failed": "Something went wrong.",
-  "invalid": "Check the value."
+  "invalid": "Check the value.",
+  "studentSignIn": "Sign in as a student to see your dashboard data.",
+  "enrollmentSignIn": "Sign in as a student in this browser to enroll in courses.",
+  "studentAccess": "You need an active student account to enroll.",
+  "enrollmentListFailed": "We couldn’t check your enrollments. You can still browse courses.",
+  "enrollmentDenied": "Check that your subscription or trial is active and your level meets the course requirement.",
+  "courseUnavailable": "This course is no longer available for enrollment.",
+  "enrollmentFailed": "We couldn’t confirm your enrollment. Refresh the page to check your status before trying again.",
+  "myCoursesSignIn": "Sign in as a student in this browser to see your courses.",
+  "myCoursesAccess": "You need an active student account to view your courses.",
+  "playerAccess": "You can’t open this course. Check your student account, subscription and course level.",
+  "playerNotFound": "We couldn’t find this enrollment or course.",
+  "invalidLessonVideo": "This lesson has no valid YouTube link. Please contact your instructor.",
+  "lessonAccess": "You can’t open this lesson yet. Check that you’re signed in, your subscription is active and you’ve completed the earlier lessons.",
+  "lessonNotFound": "This lesson is no longer available.",
+  "videoLoadFailed": "Couldn’t load the lesson video. Check your connection and try again.",
+  "completionSession": "Refresh this page and sign in again if needed to save your progress.",
+  "completionFailed": "We couldn’t confirm that your progress was saved. Check your connection and try again."
 }

@@ -236,6 +236,7 @@
     "requirements": "To enroll, you need a valid subscription and an Arabic level that meets the course requirement.",
     "enroll": "Enroll in this course",
     "enrolled": "You’re enrolled in this course.",
+    "openCourse": "Open course player",
     "studentOnly": "Only student accounts can enroll.",
     "signIn": "Log in to enroll",
     "lookupError": "We couldn’t check your enrollment.",

@@ -1,5 +1,4 @@
-import { api, backendUrl } from '../../../api/axios'
-import { refreshCsrf } from '../../auth/authApi'
+import { api, backendUrl, getCsrfCookie } from '../../../api/axios'
 
 export async function getPlacementResult(signal) {
   const { data } = await api.get('/api/student/placement/result', { signal })
@@ -12,7 +11,7 @@ export async function getPlacementQuiz(signal) {
 }
 
 export async function submitPlacement(answers) {
-  await refreshCsrf()
+  await getCsrfCookie()
   const { data } = await api.post('/api/student/placement/submit', { answers })
   return data.data
 }

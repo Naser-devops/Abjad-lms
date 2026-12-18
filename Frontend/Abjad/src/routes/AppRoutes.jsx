@@ -32,7 +32,17 @@ const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
 const PlacementPage = lazy(() => import("../features/student/placement/PlacementPage"));
 const InstructorsPage = lazy(() => import("../features/public/pages/InstructorsPage"));
 const InstructorProfilePage = lazy(() => import("../features/public/pages/InstructorProfilePage"));
-const studentDestinations = { placement: "/student/placement", browse: "/courses" };
+const StudentDashboardPage = lazy(() => import("../features/student/pages/StudentDashboardPage"));
+const ExploreCoursesPage = lazy(() => import("../features/student/pages/ExploreCoursesPage"));
+const MyCoursesPage = lazy(() => import("../features/student/pages/MyCoursesPage"));
+const CoursePlayerPage = lazy(() => import("../features/student/pages/CoursePlayerPage"));
+
+const studentDestinations = {
+    dashboard: "/student/dashboard",
+    browse: "/student/explore-courses",
+    courses: "/student/my-courses",
+    placement: "/student/placement",
+};
 
 // Design preview is available only in development
 const Preview = import.meta.env.DEV
@@ -87,6 +97,10 @@ function AppRoutes() {
                 <Route path="student" element={<StudentLayout destinations={studentDestinations} account={<AuthActions />} />}>
                     <Route index element={<Navigate to="placement" replace />} />
                     <Route path="placement" element={<div lang="ar" dir="rtl"><PlacementPage /></div>} />
+                    <Route path="dashboard" element={<StudentDashboardPage />} />
+                    <Route path="explore-courses" element={<ExploreCoursesPage />} />
+                    <Route path="my-courses" element={<MyCoursesPage browsePath={studentDestinations.browse} />} />
+                    <Route path="my-courses/:enrollmentId/play" element={<CoursePlayerPage coursesPath={studentDestinations.courses} />} />
                 </Route>
             </Route>
 

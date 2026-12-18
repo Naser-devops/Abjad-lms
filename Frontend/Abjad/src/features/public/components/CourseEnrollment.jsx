@@ -16,13 +16,16 @@ function StudentEnrollment({ courseId, coursePath }) {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const [status, setStatus] = useState('checking')
+  const [activeEnrollment, setActiveEnrollment] = useState(null)
   const [lookup, setLookup] = useState(0)
   const [errorKey, setErrorKey] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
     getCourseEnrollment(courseId, controller.signal).then(enrollment => {
-      if (!controller.signal.aborted) setStatus(enrollment ? 'enrolled' : 'ready')
+      if (controller.signal.aborted) return
+      setActiveEnrollment(enrollment)
+      setStatus(enrollment ? 'enrolled' : 'ready')
     }).catch(error => {
       if (controller.signal.aborted) return
       if (error.response?.status === 401) {
@@ -45,7 +48,7 @@ function StudentEnrollment({ courseId, coursePath }) {
     setStatus('submitting')
     setErrorKey('')
     try {
-      await enrollInCourse(courseId)
+      setActiveEnrollment(await enrollInCourse(courseId))
       setStatus('enrolled')
     } catch (error) {
       const code = error.response?.status
@@ -74,9 +77,15 @@ function StudentEnrollment({ courseId, coursePath }) {
     <div className="grid justify-items-start gap-2">
       {status === 'checking' && <Loader />}
       {status === 'enrolled' && (
-        <p role="status" className="flex items-center gap-2 font-semibold text-success">
-          <Check size={20} aria-hidden="true" />{t('enrollment.enrolled')}
-        </p>
+        <>
+          <p role="status" className="flex items-center gap-2 font-semibold text-success">
+            <Check size={20} aria-hidden="true" />{t('enrollment.enrolled')}
+          </p>
+          <Link to={'/student/my-courses/' + activeEnrollment.id + '/play'}
+            className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-on-primary hover:underline">
+            {t('enrollment.openCourse')}
+          </Link>
+        </>
       )}
       {errorKey && <ErrorMessage>{t(errorKey)}</ErrorMessage>}
       {status === 'checkError' && (

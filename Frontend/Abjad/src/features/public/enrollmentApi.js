@@ -1,5 +1,4 @@
-import { api } from '../../api/axios'
-import { refreshCsrf } from '../auth/authApi'
+import { api, getCsrfCookie } from '../../api/axios'
 
 export async function getCourseEnrollment(courseId, signal) {
   const { data } = await api.get('/api/student/enrollments', {
@@ -10,7 +9,7 @@ export async function getCourseEnrollment(courseId, signal) {
 }
 
 export async function enrollInCourse(courseId) {
-  await refreshCsrf()
+  await getCsrfCookie()
   const { data } = await api.post('/api/student/courses/' + courseId + '/enroll')
   return data.data
 }
