@@ -206,6 +206,15 @@
   "generalError": {
     "title": "Something went wrong"
   },
+  "learningTools": {
+    "title": "Find your level and practise speaking",
+    "placementTitle": "Arabic placement test",
+    "placementDescription": "Answer 15 questions in vocabulary, grammar, reading, and listening. Abjad uses your result to recommend courses at your level.",
+    "placementGuestLink": "Log in to take the test",
+    "placementLink": "Open the placement test",
+    "tutorTitle": "AI Arabic tutor",
+    "tutorDescription": "A virtual tutor for practising conversation. Speak Arabic into your microphone and hear the tutor respond, so you can practise both speaking and listening."
+  },
   "accessDenied": {
     "title": "Access denied",
     "description": "You don’t have permission to view this page."

@@ -10,6 +10,7 @@ import CourseCard from '../components/CourseCard'
 import CategoryCard from '../components/CategoryCard'
 import GeneralError from '../components/GeneralError'
 import HomeHero from '../components/HomeHero'
+import LearningFeatures from '../components/LearningFeatures'
 import { getPublicCategories } from '../publicApi'
 import { loadHomeCourses } from '../slices/coursesSlice'
 import './home.css'
@@ -81,6 +82,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <LearningFeatures />
 
       <section id="home-courses" aria-labelledby="home-courses-title" aria-busy={courseStatus === 'loading'}>
         <h2 className="home-section-title" id="home-courses-title">
