@@ -39,12 +39,27 @@ const StudentDashboardPage = lazy(() => import("../features/student/pages/Studen
 const ExploreCoursesPage = lazy(() => import("../features/student/pages/ExploreCoursesPage"));
 const MyCoursesPage = lazy(() => import("../features/student/pages/MyCoursesPage"));
 const CoursePlayerPage = lazy(() => import("../features/student/pages/CoursePlayerPage"));
+const PlacementTestPage = lazy(() => import("../features/student/pages/PlacementTestPage"));
+const PlacementResultPage = lazy(() => import("../features/student/pages/PlacementResultPage"));
+const MyQuizzesPage = lazy(() => import("../features/student/pages/MyQuizzesPage"));
+const TakeQuizPage = lazy(() => import("../features/student/pages/TakeQuizPage"));
+const QuizResultsPage = lazy(() => import("../features/student/pages/QuizResultsPage"));
+const StudentProfilePage = lazy(() => import("../features/student/pages/StudentProfilePage"));
+const AccountSettingsPage = lazy(() => import("../features/student/pages/AccountSettingsPage"));
+const SubscriptionPlansPage = lazy(() => import("../features/student/pages/SubscriptionPlansPage"));
+const MySubscriptionPage = lazy(() => import("../features/student/pages/MySubscriptionPage"));
+const PaymentHistoryPage = lazy(() => import("../features/student/pages/PaymentHistoryPage"));
+const CourseReviewsPage = lazy(() => import("../features/student/pages/CourseReviewsPage"));
 
 const studentDestinations = {
     dashboard: "/student/dashboard",
     browse: "/student/explore-courses",
     courses: "/student/my-courses",
-    placement: "/student/placement",
+    placement: "/student/placement-test",
+    myQuizzes: "/student/quizzes",
+    profile: "/student/profile",
+    subscriptions: "/student/subscription",
+    payments: "/student/payments",
 };
 
 // Design preview is available only in development
@@ -60,7 +75,7 @@ function AppRoutes() {
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors" }} account={<AuthActions studentPath="/student/placement" />} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index
@@ -101,6 +116,17 @@ function AppRoutes() {
                     <Route path="explore-courses" element={<ExploreCoursesPage />} />
                     <Route path="my-courses" element={<MyCoursesPage browsePath={studentDestinations.browse} />} />
                     <Route path="my-courses/:enrollmentId/play" element={<CoursePlayerPage coursesPath={studentDestinations.courses} />} />
+                    <Route path="placement-test" element={<PlacementTestPage />} />
+                    <Route path="placement-test/result" element={<PlacementResultPage />} />
+                    <Route path="quizzes" element={<MyQuizzesPage />} />
+                    <Route path="courses/:courseId/quizzes/:quizId" element={<TakeQuizPage />} />
+                    <Route path="courses/:courseId/quizzes/:quizId/results" element={<QuizResultsPage />} />
+                    <Route path="profile" element={<StudentProfilePage />} />
+                    <Route path="settings" element={<AccountSettingsPage />} />
+                    <Route path="subscription" element={<MySubscriptionPage />} />
+                    <Route path="plans" element={<SubscriptionPlansPage />} />
+                    <Route path="payments" element={<PaymentHistoryPage />} />
+                    <Route path="my-courses/:enrollmentId/reviews" element={<CourseReviewsPage />} />
                 </Route>
             </Route>
 

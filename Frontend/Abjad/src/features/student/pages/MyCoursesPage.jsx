@@ -200,6 +200,9 @@ export default function MyCoursesPage({ browsePath }) {
               >
                 {actionLabel}
               </Button>
+              <Link className="font-semibold text-primary underline" to={'/student/my-courses/' + enrollment.id + '/reviews'}>
+                {t('courseReviews')}
+              </Link>
             </CourseCard>
           )
         })}
