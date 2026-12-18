@@ -162,6 +162,42 @@
       }
     }
   },
+  "terms": {
+    "title": "Terms and conditions",
+    "draft": "Draft for team review",
+    "intro": "These proposed terms cover using Abjad to learn and teach Arabic. They are pending team approval.",
+    "contents": "On this page",
+    "sections": {
+      "access": {
+        "title": "Using Abjad",
+        "body": "Visitors can browse published course information. To enrol or access lessons and assessments, use a student account and follow the access requirements for the course. Instructors use a separate account to manage their teaching materials."
+      },
+      "account": {
+        "title": "Your account",
+        "body": "Provide accurate account information and keep your password private. Use your own account and contact the team if you think someone else has accessed it."
+      },
+      "conduct": {
+        "title": "Conduct and academic integrity",
+        "body": "Treat learners and instructors with respect. Keep course reviews relevant and avoid sharing someone else’s private information. Complete assessments yourself unless your instructor allows collaboration or outside help."
+      },
+      "materials": {
+        "title": "Course materials",
+        "body": "Use course materials for your own learning. Get permission from the rights holder before republishing, selling, or sharing materials outside the course, unless the relevant licence permits it. Instructors should upload only materials they have the right to share."
+      },
+      "paid": {
+        "title": "Subscriptions and payments",
+        "body": "Pricing, renewal, cancellation, and refund terms are still under review. The team will confirm how these terms apply before offering paid access under these terms."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "body": "See the proposed privacy policy for information about account and learning records, session cookies, and preferences stored in your browser."
+      },
+      "contact": {
+        "title": "Questions about these terms",
+        "body": "If you have a question about using Abjad or sharing course materials, see the contact page for ways to reach the team."
+      }
+    }
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }

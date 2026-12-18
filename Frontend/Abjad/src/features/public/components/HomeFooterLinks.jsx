@@ -27,6 +27,9 @@ export default function HomeFooterLinks() {
       <Link to="/privacy-policy" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
         {t('privacy.title')}
       </Link>
+      <Link to="/terms-and-conditions" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
+        {t('terms.title')}
+      </Link>
     </nav>
   )
 }

@@ -8,6 +8,7 @@ import AboutPage from "../features/public/pages/AboutPage";
 import ContactPage from "../features/public/pages/ContactPage";
 import FaqPage from "../features/public/pages/FaqPage";
 import PrivacyPage from "../features/public/pages/PrivacyPage";
+import TermsPage from "../features/public/pages/TermsPage";
 import HomeFooterLinks from "../features/public/components/HomeFooterLinks";
 
 // Layouts
@@ -44,6 +45,7 @@ function AppRoutes() {
                 <Route path="contact" element={<ContactPage />} />
                 <Route path="faq" element={<FaqPage />} />
                 <Route path="privacy-policy" element={<PrivacyPage />} />
+                <Route path="terms-and-conditions" element={<TermsPage />} />
 
             </Route>
 
