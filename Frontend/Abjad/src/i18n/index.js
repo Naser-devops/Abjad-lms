@@ -6,12 +6,13 @@ import enCommon from "../locales/en/common.json";
 import enNavigation from "../locales/en/navigation.json";
 import enValidation from "../locales/en/validation.json";
 import enDashboard from "../locales/en/dashboard.json";
-
+import enAdminDashboard from "../locales/en/adminDashboard.json";
 // Arabic translations
 import arCommon from "../locales/ar/common.json";
 import arNavigation from "../locales/ar/navigation.json";
 import arValidation from "../locales/ar/validation.json";
 import arDashboard from "../locales/ar/dashboard.json";
+import arAdminDashboard from "../locales/ar/adminDashboard.json";
 
 const root = document.documentElement;
 
@@ -39,6 +40,7 @@ i18n.use(initReactI18next).init({
             navigation: enNavigation,
             validation: enValidation,
             dashboard: enDashboard,
+            adminDashboard: enAdminDashboard,
         },
 
         ar: {
@@ -46,6 +48,7 @@ i18n.use(initReactI18next).init({
             navigation: arNavigation,
             validation: arValidation,
             dashboard: arDashboard,
+            adminDashboard: arAdminDashboard,
         },
 
     },

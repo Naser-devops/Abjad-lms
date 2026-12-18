@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import AdminRoutes from "./AdminRoutes";
 
 // Layouts
 import PublicLayout from "../layouts/PublicLayout";
@@ -15,6 +16,9 @@ import InstructorRoutes from "./InstructorRoutes";
 const Preview = import.meta.env.DEV
     ? lazy(() => import("../preview/DesignPreview"))
     : null;
+
+
+
 
 function AppRoutes() {
 
@@ -40,6 +44,12 @@ function AppRoutes() {
                     element={<InstructorRoutes />}
                 />
             )}
+
+{/* Temporary admin UI during development */}
+{import.meta.env.DEV && (
+    <Route path="/admin/*" element={<AdminRoutes />} />
+)}
+
 
             {/* Design System Preview */}
             {Preview && (
