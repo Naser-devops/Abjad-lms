@@ -134,6 +134,34 @@
       }
     }
   },
+  "privacy": {
+    "title": "Privacy policy",
+    "draft": "Draft for team review",
+    "intro": "This draft describes how information is used in Abjad’s current features. It is pending team approval.",
+    "contents": "On this page",
+    "sections": {
+      "account": {
+        "title": "Account and learning information",
+        "body": "Account information includes your name and email address. Abjad’s learning features use records such as course enrolments, completed lessons, quiz attempts, and reviews you submit."
+      },
+      "purpose": {
+        "title": "How the platform uses this information",
+        "body": "Abjad uses account information to sign you in and give you access to the features for your role. Learning records support features such as your course list, progress, and quiz results."
+      },
+      "browser": {
+        "title": "Cookies and browser storage",
+        "body": "Abjad uses session cookies for sign-in and stores preferences, such as language and theme, in your browser so it can remember them between visits."
+      },
+      "review": {
+        "title": "Details still under review",
+        "body": "The team still needs to confirm how long information is kept, which external services receive data, and how users can submit requests about their information."
+      },
+      "contact": {
+        "title": "Questions about privacy",
+        "body": "See the contact page for the current ways to get in touch with Abjad. The team will confirm a channel for privacy requests before approving this policy."
+      }
+    }
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }
