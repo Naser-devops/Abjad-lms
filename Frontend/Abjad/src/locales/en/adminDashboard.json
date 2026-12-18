@@ -1,4 +1,24 @@
 {
+  "enrollments": {
+    "title": "Enrollments", "search": "Search student or course...", "student": "Student", "course": "Course",
+    "email": "Student Email", "instructor": "Instructor", "enrolledAt": "Enrolled At", "completedAt": "Completed At",
+    "progress": "Lesson Progress", "view": "Enrollment Details", "active": "Active", "completed": "Completed",
+    "from": "Enrolled From", "to": "Enrolled To", "changeStatus": "Change Status",
+    "confirmStatus": "Change this enrollment to {{status}}?", "updated": "Enrollment updated.",
+    "authRequired": "An admin session is required.", "failed": "Unable to complete the request.",
+    "validation": "The requested status is invalid.",
+    "conflict": "The requested status conflicts with lesson completion. Completing requires all lessons; fully completed enrollments cannot be marked active."
+  },
+  "courses": {
+    "allLevels": "All Levels", "allInstructors": "All Instructors",
+    "title": "Courses", "search": "Search course or instructor...", "titleField": "Course Title",
+    "instructor": "Instructor", "category": "Category", "level": "Level", "enrollments": "Enrollments",
+    "rating": "Course Rating", "instructorRating": "Instructor Rating", "completed": "Completed Enrollments",
+    "view": "Course Details", "description": "Description", "email": "Instructor Email",
+    "levelId": "Level ID", "instructorId": "Instructor ID", "sort": "Sort By", "direction": "Sort Direction",
+    "created_at": "Created At", "published_at": "Published At", "id": "ID", "asc": "Ascending", "desc": "Descending",
+    "authRequired": "An admin session is required.", "failed": "Unable to load course information."
+  },
   "levels": {
     "title": "Levels", "search": "Search levels...", "order": "Sort Order", "create": "Add Level",
     "edit": "Edit Level", "delete": "Delete Level", "confirmDelete": "Delete this level?",

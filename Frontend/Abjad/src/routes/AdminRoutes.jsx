@@ -8,6 +8,8 @@ import StudentsPage from "../features/admin/users/pages/StudentsPage";
 import InstructorsPage from "../features/admin/users/pages/InstructorsPage";
 import InstructorApplicationsPage from "../features/admin/users/pages/InstructorApplicationsPage";
 import LevelsPage from "../features/admin/levels/pages/LevelsPage";
+import CoursesPage from "../features/admin/courses/pages/CoursesPage";
+import EnrollmentsPage from "../features/admin/enrollments/pages/EnrollmentsPage";
 
 function AdminRoutes() {
 
@@ -18,6 +20,8 @@ function AdminRoutes() {
         instructors: "/admin/instructors",
         applications: "/admin/applications",
         levels: "/admin/levels",
+        catalog: "/admin/courses",
+        enrollments: "/admin/enrollments",
     };
 
 
@@ -35,6 +39,8 @@ return (
             <Route path="instructors" element={<InstructorsPage />} />
             <Route path="applications" element={<InstructorApplicationsPage />} />
             <Route path="levels" element={<LevelsPage />} />
+            <Route path="courses" element={<CoursesPage />} />
+            <Route path="enrollments" element={<EnrollmentsPage />} />
         </Route>
 
         
