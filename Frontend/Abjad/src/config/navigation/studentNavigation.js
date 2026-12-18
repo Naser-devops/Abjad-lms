@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, BookOpen, Compass, Library, Wallet, CreditCard, CircleUserRound, LogOut,
+  LayoutDashboard, BookOpen, Compass, Library, Wallet, CreditCard, CircleUserRound, LogOut, ClipboardList,
 } from 'lucide-react'
 
 // IDs map to navigation translations and destinations provided by the router.
@@ -14,6 +14,7 @@ export default [
     title: 'learning',
     items: [
       { id: 'courses', icon: BookOpen },
+      { id: 'myQuizzes', icon: ClipboardList },
       { id: 'placement', icon: Compass },
       { id: 'browse', icon: Library },
     ],

@@ -200,6 +200,12 @@ function CourseContent({ enrollmentId, coursesPath }) {
   return (
     <div className="space-y-6">
       <PageHeader title={<bdi>{course.title}</bdi>} />
+      <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" to={'/student/quizzes?courseId=' + course.id}>
+        {t('quizCourseLink')}
+      </Link>
+      <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" to={'/student/my-courses/' + enrollmentId + '/reviews'}>
+        {t('courseReviews')}
+      </Link>
 
       {courseDone && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-hover p-4">

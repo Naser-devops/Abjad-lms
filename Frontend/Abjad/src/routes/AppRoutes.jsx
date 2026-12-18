@@ -29,11 +29,27 @@ import StudentDashboardPage from "../features/student/pages/StudentDashboardPage
 import ExploreCoursesPage from "../features/student/pages/ExploreCoursesPage";
 import MyCoursesPage from "../features/student/pages/MyCoursesPage";
 import CoursePlayerPage from "../features/student/pages/CoursePlayerPage";
+import PlacementTestPage from "../features/student/pages/PlacementTestPage";
+import PlacementResultPage from "../features/student/pages/PlacementResultPage";
+import MyQuizzesPage from "../features/student/pages/MyQuizzesPage";
+import TakeQuizPage from "../features/student/pages/TakeQuizPage";
+import QuizResultsPage from "../features/student/pages/QuizResultsPage";
+import StudentProfilePage from "../features/student/pages/StudentProfilePage";
+import AccountSettingsPage from "../features/student/pages/AccountSettingsPage";
+import SubscriptionPlansPage from "../features/student/pages/SubscriptionPlansPage";
+import MySubscriptionPage from "../features/student/pages/MySubscriptionPage";
+import PaymentHistoryPage from "../features/student/pages/PaymentHistoryPage";
+import CourseReviewsPage from "../features/student/pages/CourseReviewsPage";
 
 const studentLinks = {
     dashboard: "/student/dashboard",
     browse: "/student/explore-courses",
     courses: "/student/my-courses",
+    placement: "/student/placement-test",
+    myQuizzes: "/student/quizzes",
+    profile: "/student/profile",
+    subscriptions: "/student/subscription",
+    payments: "/student/payments",
 };
 
 // Design preview is available only in development
@@ -86,6 +102,17 @@ function AppRoutes() {
                     path={studentLinks.courses + "/:enrollmentId/play"}
                     element={<CoursePlayerPage coursesPath={studentLinks.courses} />}
                 />
+                <Route path={studentLinks.placement} element={<PlacementTestPage />} />
+                <Route path={studentLinks.placement + "/result"} element={<PlacementResultPage />} />
+                <Route path={studentLinks.myQuizzes} element={<MyQuizzesPage />} />
+                <Route path="/student/courses/:courseId/quizzes/:quizId" element={<TakeQuizPage />} />
+                <Route path="/student/courses/:courseId/quizzes/:quizId/results" element={<QuizResultsPage />} />
+                <Route path={studentLinks.profile} element={<StudentProfilePage />} />
+                <Route path="/student/settings" element={<AccountSettingsPage />} />
+                <Route path={studentLinks.subscriptions} element={<MySubscriptionPage />} />
+                <Route path="/student/plans" element={<SubscriptionPlansPage />} />
+                <Route path={studentLinks.payments} element={<PaymentHistoryPage />} />
+                <Route path={studentLinks.courses + "/:enrollmentId/reviews"} element={<CourseReviewsPage />} />
             </Route>
 
             {/* Temporary instructor UI during development */}
