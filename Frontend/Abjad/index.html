@@ -1,10 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>abjad</title>
+    <title>Abjad | أبجد</title>
+    <script>
+      // Resolve preferences before the first paint, even when storage is blocked.
+      const root = document.documentElement
+      let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+      try {
+        const saved = localStorage.getItem('abjad-theme')
+        if (saved === 'dark' || saved === 'light') theme = saved
+        if (localStorage.getItem('abjad-language') === 'ar') {
+          root.lang = 'ar'
+          root.dir = 'rtl'
+        }
+      } catch { /* Use system defaults. */ }
+      root.dataset.theme = theme
+      root.style.colorScheme = theme
+    </script>
   </head>
   <body>
     <div id="root"></div>
