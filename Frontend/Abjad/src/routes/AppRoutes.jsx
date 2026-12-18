@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import HomePage from "../features/public/pages/HomePage";
 import CoursesPage from "../features/public/pages/CoursesPage";
 import CourseDetailsPage from "../features/public/pages/CourseDetailsPage";
@@ -67,6 +67,7 @@ const Preview = import.meta.env.DEV
     : null;
 
 function AppRoutes() {
+    const { state } = useLocation();
     return (
         <>
         <SessionLoader />
@@ -110,7 +111,7 @@ function AppRoutes() {
             <Route element={<ProtectedRoute role="student" />}>
                 <Route path="student" element={<StudentLayout destinations={studentDestinations} account={<AuthActions />} />}>
                     <Route index element={<Navigate to={studentDestinations.placement} replace />} />
-                    <Route path="placement" element={<Navigate to={studentDestinations.placement} replace />} />
+                    <Route path="placement" element={<Navigate to={studentDestinations.placement} replace state={state} />} />
                     <Route path="dashboard" element={<StudentDashboardPage />} />
                     <Route path="explore-courses" element={<ExploreCoursesPage />} />
                     <Route path="my-courses" element={<MyCoursesPage browsePath={studentDestinations.browse} />} />
