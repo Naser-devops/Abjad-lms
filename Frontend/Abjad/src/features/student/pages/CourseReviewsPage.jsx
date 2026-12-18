@@ -14,7 +14,6 @@ import Loader from '../../../components/feedback/Loader'
 import Pagination from '../../../components/tables/Pagination'
 import formatDate from '../../../utils/formatDate'
 import { getEnrollment } from '../api/coursePlayer'
-import { getStudentProfile } from '../api/profile'
 import { createReview, deleteReview, getCourseReviews, getReviewCourse, updateReview } from '../api/reviews'
 import ReviewForm from '../components/ReviewForm'
 import StarRating from '../components/StarRating'
@@ -128,49 +127,13 @@ export default function CourseReviewsPage() {
         setReviewPage(first.reviews)
         setLoading(false)
 
-        // Ownership uses larger pages than the public list.
-        try {
-          const profile = await getStudentProfile()
-          if (!active) return
-          if (!profile.id) throw new Error('Missing account information')
-          setStudentId(profile.id)
-          let own = null
-          let known = true
-          let finished = false
-          let result = first
-          for (const review of first.reviews.data) {
-            if (String(review.user_id) === String(profile.id)) {
-              own = review
-              break
-            }
-          }
-          if (!own && first.reviews.last_page > 1) result = await getCourseReviews(enrollment.course.id, 1, 100)
-          for (let page = 1; !own && page <= 100; page++) {
-            if (!active) return
-            if (!Array.isArray(result.reviews.data)) throw new Error('Invalid review page')
-            for (const review of result.reviews.data) {
-              if (review.user_id == null) known = false
-              if (String(review.user_id) === String(profile.id)) {
-                own = review
-                break
-              }
-            }
-            if (own) break
-            if (page === result.reviews.last_page) {
-              finished = true
-              break
-            }
-            if (page < 100) result = await getCourseReviews(enrollment.course.id, page + 1, 100)
-          }
-          if (!active) return
-          setOwnReview(own)
-          setOwnershipKnown(Boolean(own) || (known && finished))
-        } catch {
-          // Keep the public list available when ownership cannot be verified.
-          if (active) setOwnershipKnown(false)
-        } finally {
-          if (active) setOwnershipLoading(false)
-        }
+        // The authenticated enrollment response includes only this student's review.
+        const own = enrollment.own_review
+        const known = own === null || (own?.user_id != null && String(own.user_id) === String(enrollment.user_id))
+        setStudentId(enrollment.user_id)
+        setOwnReview(known ? own : null)
+        setOwnershipKnown(known)
+        setOwnershipLoading(false)
       } catch (error) {
         if (!active) return
         const status = error.response?.status
