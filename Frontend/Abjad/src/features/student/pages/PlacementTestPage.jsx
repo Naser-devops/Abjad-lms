@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { courseReturnPath } from '../../auth/courseReturnPath'
 import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import PageHeader from '../../../components/common/PageHeader'
@@ -14,6 +15,8 @@ import { getPlacementResult, getPlacementTest, submitPlacementTest } from '../ap
 export default function PlacementTestPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const course = courseReturnPath(state?.course)
   const [stage, setStage] = useState('checking')
   const [test, setTest] = useState(null)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -32,7 +35,7 @@ export default function PlacementTestPage() {
         if (!active) return
 
         if (result.attempt) {
-          navigate('/student/placement-test/result', { replace: true })
+          navigate('/student/placement-test/result', { replace: true, state: { course } })
         } else {
           setStage('intro')
         }
@@ -54,7 +57,7 @@ export default function PlacementTestPage() {
 
     checkPreviousAttempt()
     return () => { active = false }
-  }, [navigate, checkAgain])
+  }, [navigate, checkAgain, course])
 
   async function startTest() {
     setErrorKey('')
@@ -64,7 +67,7 @@ export default function PlacementTestPage() {
       // Check again in case another tab submitted after this page opened.
       const result = await getPlacementResult()
       if (result.attempt) {
-        navigate('/student/placement-test/result', { replace: true })
+        navigate('/student/placement-test/result', { replace: true, state: { course } })
         return
       }
 
@@ -130,7 +133,7 @@ export default function PlacementTestPage() {
     try {
       await submitPlacementTest(submittedAnswers)
       setConfirmOpen(false)
-      navigate('/student/placement-test/result', { replace: true })
+      navigate('/student/placement-test/result', { replace: true, state: { course } })
     } catch (error) {
       const status = error.response?.status
       if (status === 409) {
@@ -139,7 +142,7 @@ export default function PlacementTestPage() {
           const result = await getPlacementResult()
           if (result.attempt) {
             setConfirmOpen(false)
-            navigate('/student/placement-test/result', { replace: true })
+            navigate('/student/placement-test/result', { replace: true, state: { course } })
             return
           }
           if (error.response?.data?.message?.includes('level must be created')) {
