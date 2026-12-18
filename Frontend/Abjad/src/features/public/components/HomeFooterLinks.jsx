@@ -18,6 +18,9 @@ export default function HomeFooterLinks() {
       <Link to="/about" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
         {t('about.title')}
       </Link>
+      <Link to="/contact" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
+        {t('contact.title')}
+      </Link>
     </nav>
   )
 }

@@ -5,6 +5,7 @@ import CoursesPage from "../features/public/pages/CoursesPage";
 import CourseDetailsPage from "../features/public/pages/CourseDetailsPage";
 import CategoriesPage from "../features/public/pages/CategoriesPage";
 import AboutPage from "../features/public/pages/AboutPage";
+import ContactPage from "../features/public/pages/ContactPage";
 import HomeFooterLinks from "../features/public/components/HomeFooterLinks";
 
 // Layouts
@@ -38,6 +39,7 @@ function AppRoutes() {
                 <Route path="courses/:courseId" element={<CourseDetailsPage />} />
                 <Route path="categories" element={<CategoriesPage />} />
                 <Route path="about" element={<AboutPage />} />
+                <Route path="contact" element={<ContactPage />} />
 
             </Route>
 

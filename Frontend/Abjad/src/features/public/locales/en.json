@@ -86,6 +86,21 @@
       "description": "Track the lessons you’ve completed and see what’s next in your course."
     }
   },
+  "contact": {
+    "title": "Contact us",
+    "intro": "Get in touch about your courses, account, or experience using Abjad.",
+    "messageTitle": "Write a message",
+    "unavailable": "Email support is currently unavailable.",
+    "emailNote": "This form opens a draft in your email app. You can review it there before sending.",
+    "name": "Name",
+    "email": "Email address",
+    "subject": "Subject",
+    "message": "Message",
+    "openDraft": "Open email draft",
+    "emailTitle": "Email support",
+    "courseHelpTitle": "Looking for a course?",
+    "courseHelp": "Browse by level or category and check the course outline before you choose."
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }
