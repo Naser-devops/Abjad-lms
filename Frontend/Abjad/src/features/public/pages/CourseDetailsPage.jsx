@@ -82,7 +82,12 @@ function CourseDetails({ courseId }) {
                   <Avatar aria-hidden="true" />
                   <div>
                     <p className="text-sm text-muted">{t('details.instructor')}</p>
-                    <p className="font-semibold text-heading" dir="auto">{course.instructor.name}</p>
+                    {course.instructor.has_public_profile ? (
+                      <Link className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
+                        dir="auto" to={'/instructors/' + course.instructor.id}>{course.instructor.name}</Link>
+                    ) : (
+                      <p className="font-semibold text-heading" dir="auto">{course.instructor.name}</p>
+                    )}
                   </div>
                 </div>
               )}

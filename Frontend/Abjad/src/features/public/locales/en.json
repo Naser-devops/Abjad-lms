@@ -32,7 +32,23 @@
     "openNamed": "View courses in {{name}}",
     "emptyPage": "There are no categories on this page."
   },
-  "instructors": { "title": "Meet the instructors" },
+  "instructors": {
+    "title": "Meet the instructors",
+    "directory": "Instructors",
+    "description": "Meet the instructors who teach Arabic at Abjad and explore their published courses.",
+    "all": "All instructors",
+    "view": "View profile",
+    "viewNamed": "View profile of {{name}}",
+    "profile": "Instructor profile",
+    "courseCount_one": "{{count}} published course",
+    "courseCount_other": "{{count}} published courses",
+    "listError": "We couldn’t load the instructors.",
+    "listEmpty": "There are no instructor profiles on this page.",
+    "profileError": "We couldn’t load this instructor’s profile.",
+    "missing": "This instructor profile is unavailable.",
+    "courses": "Published courses",
+    "noCourses": "There are no published courses on this page."
+  },
   "catalog": {
     "title": "Browse courses",
     "description": "Find an Arabic course that matches your level and interests.",

@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Instructor as InstructorApi;
 use App\Http\Controllers\Api\Public\CategoryController as PublicCategoryController;
 use App\Http\Controllers\Api\Public\CourseController as PublicCourseController;
+use App\Http\Controllers\Api\Public\InstructorController as PublicInstructorController;
 use App\Http\Controllers\Api\Public\LessonController as PublicLessonController;
 use App\Http\Controllers\Api\Public\LevelController as PublicLevelController;
 use App\Http\Controllers\Api\Public\PlanController as PublicPlanController;
@@ -61,6 +62,8 @@ Route::group([], function () {
     Route::get('courses/{course}/lessons/{lesson}', [PublicLessonController::class, 'show']);
     Route::get('courses/{course}/reviews', [PublicReviewController::class, 'index']);
     Route::get('courses/{course}/reviews/{review}', [PublicReviewController::class, 'show']);
+    Route::get('instructors', [PublicInstructorController::class, 'index']);
+    Route::get('instructors/{instructor}', [PublicInstructorController::class, 'show'])->whereNumber('instructor');
     Route::post('student/logout', [AuthController::class, 'logout'])->middleware(['auth:sanctum', 'role:student']);
 
     Route::middleware(['auth:sanctum', 'role:student', 'account.active'])->prefix('student')->group(function () {

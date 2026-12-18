@@ -68,6 +68,19 @@ export async function getPublicPlans(page, signal) {
   return response.data.data
 }
 
+export async function getPublicInstructors(page, signal, perPage = 9) {
+  const response = await publicApi.get('/instructors', { params: { page, per_page: perPage }, signal })
+  return response.data.data
+}
+
+export async function getPublicInstructor(id, page, signal) {
+  const response = await publicApi.get('/instructors/' + encodeURIComponent(id), {
+    params: { page, per_page: 9 },
+    signal,
+  })
+  return response.data.data
+}
+
 export async function getCourseFilterOptions(path, signal) {
   const items = []
   let page = 1

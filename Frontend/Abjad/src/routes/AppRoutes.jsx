@@ -30,6 +30,8 @@ import Loader from "../components/feedback/Loader";
 const AccountPage = lazy(() => import("../features/auth/pages/AccountPage"));
 const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
 const PlacementPage = lazy(() => import("../features/student/placement/PlacementPage"));
+const InstructorsPage = lazy(() => import("../features/public/pages/InstructorsPage"));
+const InstructorProfilePage = lazy(() => import("../features/public/pages/InstructorProfilePage"));
 const studentDestinations = { placement: "/student/placement", browse: "/courses" };
 
 // Design preview is available only in development
@@ -47,7 +49,7 @@ function AppRoutes() {
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index
@@ -56,6 +58,8 @@ function AppRoutes() {
                 <Route path="courses" element={<CoursesPage />} />
                 <Route path="courses/:courseId" element={<CourseDetailsPage />} />
                 <Route path="categories" element={<CategoriesPage />} />
+                <Route path="instructors" element={<InstructorsPage />} />
+                <Route path="instructors/:instructorId" element={<InstructorProfilePage />} />
                 <Route path="about" element={<AboutPage />} />
                 <Route path="contact" element={<ContactPage />} />
                 <Route path="faq" element={<FaqPage />} />
