@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Users, Files, BookOpen, Layers, ListChecks, ChartColumn, LogOut,
+  LayoutDashboard, Users, Files, BookOpen, Layers, ListChecks, ChartColumn, LogOut, Wallet, CreditCard,
 } from 'lucide-react'
 
 // IDs map to navigation translations and destinations provided by the router.
@@ -18,6 +18,8 @@ export default [
       { id: 'catalog', icon: BookOpen },
       { id: 'levels', icon: Layers },
       { id: 'enrollments', icon: ListChecks },
+      { id: 'payments', icon: Wallet },
+      { id: 'plans', icon: CreditCard },
     ],
   },
   {

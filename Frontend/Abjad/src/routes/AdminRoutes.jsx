@@ -10,6 +10,8 @@ import InstructorApplicationsPage from "../features/admin/users/pages/Instructor
 import LevelsPage from "../features/admin/levels/pages/LevelsPage";
 import CoursesPage from "../features/admin/courses/pages/CoursesPage";
 import EnrollmentsPage from "../features/admin/enrollments/pages/EnrollmentsPage";
+import PaymentsPage from "../features/admin/payments/pages/PaymentsPage";
+import PlansPage from "../features/admin/plans/pages/PlansPage";
 
 function AdminRoutes() {
 
@@ -22,6 +24,8 @@ function AdminRoutes() {
         levels: "/admin/levels",
         catalog: "/admin/courses",
         enrollments: "/admin/enrollments",
+        payments: "/admin/payments",
+        plans: "/admin/plans",
     };
 
 
@@ -41,6 +45,8 @@ return (
             <Route path="levels" element={<LevelsPage />} />
             <Route path="courses" element={<CoursesPage />} />
             <Route path="enrollments" element={<EnrollmentsPage />} />
+            <Route path="payments" element={<PaymentsPage />} />
+            <Route path="plans" element={<PlansPage />} />
         </Route>
 
         

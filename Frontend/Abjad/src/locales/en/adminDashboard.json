@@ -1,4 +1,21 @@
 {
+  "plans": {
+    "title": "Subscription Plans", "search": "Search plans...", "create": "Add Plan", "edit": "Edit Plan", "delete": "Delete Plan",
+    "description": "Description", "cycle": "Billing Cycle", "monthly": "Monthly", "yearly": "Yearly", "allCycles": "All Cycles",
+    "price": "Price", "currency": "Currency", "active": "Active", "inactive": "Inactive",
+    "confirmDelete": "Delete this plan?", "created": "Plan created.", "updated": "Plan updated.", "deleted": "Plan deleted.",
+    "nameInvalid": "Enter a name of up to 100 characters.", "required": "This field is required.",
+    "priceInvalid": "Enter a non-negative price.", "currencyInvalid": "Enter a 3-character currency.",
+    "validation": "Please review the field errors.", "authRequired": "An admin session is required.",
+    "failed": "Unable to complete the request.", "conflict": "This plan has subscriptions and cannot be deleted."
+  },
+  "payments": {
+    "title": "Payments", "id": "Payment ID", "studentId": "Student ID", "subscriptionId": "Subscription ID",
+    "amount": "Amount", "method": "Payment Method", "allMethods": "All Methods", "paidAt": "Paid At", "createdAt": "Created At",
+    "from": "Created From", "to": "Created To", "authRequired": "An admin session is required.",
+    "failed": "Unable to load payments.", "methods": { "stripe": "Stripe", "paypal": "PayPal" },
+    "statuses": { "pending": "Pending", "paid": "Paid", "failed": "Failed", "refunded": "Refunded" }
+  },
   "enrollments": {
     "title": "Enrollments", "search": "Search student or course...", "student": "Student", "course": "Course",
     "email": "Student Email", "instructor": "Instructor", "enrolledAt": "Enrolled At", "completedAt": "Completed At",

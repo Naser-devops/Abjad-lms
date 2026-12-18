@@ -1,4 +1,21 @@
 {
+  "plans": {
+    "title": "خطط الاشتراك", "search": "البحث عن الخطط...", "create": "إضافة خطة", "edit": "تعديل الخطة", "delete": "حذف الخطة",
+    "description": "الوصف", "cycle": "دورة الفوترة", "monthly": "شهري", "yearly": "سنوي", "allCycles": "جميع الدورات",
+    "price": "السعر", "currency": "العملة", "active": "نشطة", "inactive": "غير نشطة",
+    "confirmDelete": "هل تريد حذف هذه الخطة؟", "created": "تم إنشاء الخطة.", "updated": "تم تحديث الخطة.", "deleted": "تم حذف الخطة.",
+    "nameInvalid": "أدخل اسمًا لا يتجاوز 100 حرف.", "required": "هذا الحقل مطلوب.",
+    "priceInvalid": "أدخل سعرًا غير سالب.", "currencyInvalid": "أدخل رمز عملة من 3 أحرف.",
+    "validation": "يرجى مراجعة أخطاء الحقول.", "authRequired": "يلزم تسجيل دخول الأدمن.",
+    "failed": "تعذر إكمال الطلب.", "conflict": "لا يمكن حذف خطة مرتبطة باشتراكات."
+  },
+  "payments": {
+    "title": "المدفوعات", "id": "معرّف الدفعة", "studentId": "معرّف الطالب", "subscriptionId": "معرّف الاشتراك",
+    "amount": "المبلغ", "method": "طريقة الدفع", "allMethods": "جميع الطرق", "paidAt": "تاريخ الدفع", "createdAt": "تاريخ الإنشاء",
+    "from": "الإنشاء من", "to": "الإنشاء إلى", "authRequired": "يلزم تسجيل دخول الأدمن.",
+    "failed": "تعذر تحميل المدفوعات.", "methods": { "stripe": "سترايب", "paypal": "باي بال" },
+    "statuses": { "pending": "قيد الانتظار", "paid": "مدفوع", "failed": "فشل", "refunded": "مسترد" }
+  },
   "enrollments": {
     "title": "التسجيلات", "search": "البحث عن طالب أو دورة...", "student": "الطالب", "course": "الدورة",
     "email": "بريد الطالب", "instructor": "المدرّس", "enrolledAt": "تاريخ التسجيل", "completedAt": "تاريخ الإكمال",
