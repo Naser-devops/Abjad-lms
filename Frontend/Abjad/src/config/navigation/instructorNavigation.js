@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, BookOpen, ClipboardList, Sparkles, Users, ChartColumn, Star, Wallet, ArrowUpRight, Bell, CircleUserRound, LogOut,
+  LayoutDashboard, Layers, BookOpen, ClipboardList, Sparkles, Users, ChartColumn, Star, Wallet, ArrowUpRight, Bell, CircleUserRound, LogOut,
 } from 'lucide-react'
 
 // IDs map to navigation translations and destinations provided by the router.
@@ -13,6 +13,7 @@ export default [
   {
     title: 'teaching',
     items: [
+      { id: 'categories', icon: Layers },
       { id: 'courses', icon: BookOpen },
       { id: 'quizzes', icon: ClipboardList },
       { id: 'ai', icon: Sparkles },

@@ -109,6 +109,33 @@ Route::group([], function () {
             */
             Route::get('dashboard', [InstructorApi\DashboardController::class, 'instructor'])->name('instructor.dashboard.instructor');
 
+
+            /*
+|--------------------------------------------------------------------------
+| Instructor Dashboard - Categories Management
+|--------------------------------------------------------------------------
+*/
+
+            // Get all categories
+            Route::get('categories', [AdminCategoryController::class, 'index'])
+                ->name('instructor.category.index');
+
+            // Get category details
+            Route::get('categories/{category}', [AdminCategoryController::class, 'show'])
+                ->name('instructor.category.show');
+
+            // Create category
+            Route::post('categories', [AdminCategoryController::class, 'store'])
+                ->name('instructor.category.store');
+
+            // Update category or change status
+            Route::patch('categories/{category}', [AdminCategoryController::class, 'update'])
+                ->name('instructor.category.update');
+
+            // Delete category
+            Route::delete('categories/{category}', [AdminCategoryController::class, 'destroy'])
+                ->name('instructor.category.destroy');
+
             /*
             |--------------------------------------------------------------------------
             | 05. Instructor Dashboard - Course Management
