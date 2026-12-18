@@ -12,7 +12,7 @@ import ConfirmDialog from '../../../../components/feedback/ConfirmDialog'
 import ErrorMessage from '../../../../components/feedback/ErrorMessage'
 import DataTable from '../../../../components/tables/DataTable'
 import Pagination from '../../../../components/tables/Pagination'
-import api from '../../../../api/axios'
+import api, { getCsrfCookie } from '../../../../api/axios'
 
 const emptyForm = { name: '', description: '', billing_cycle: 'monthly', price: '', currency: 'USD', is_active: true }
 
@@ -145,6 +145,7 @@ function PlansPage() {
 
     return <div className="space-y-6">
         <PageHeader title={t('plans.title')} />
+        <SubscriptionRequests />
         <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-wrap items-end gap-4">
                 <div className="w-full max-w-sm"><SearchInput value={search} placeholder={t('plans.search')}
@@ -184,6 +185,70 @@ function PlansPage() {
             {dialogError && <ErrorMessage>{t(`plans.${dialogError}`)}</ErrorMessage>}
         </ConfirmDialog>
     </div>
+}
+
+function SubscriptionRequests() {
+    const { t } = useTranslation()
+    const [page, setPage] = useState(1)
+    const [result, setResult] = useState(null)
+    const [selection, setSelection] = useState(null)
+    const [error, setError] = useState(false)
+    const [busy, setBusy] = useState(false)
+    const [version, setVersion] = useState(0)
+
+    useEffect(() => {
+        const controller = new AbortController()
+        api.get('/admin/subscription-requests', { params: { page }, signal: controller.signal })
+            .then(response => { if (!controller.signal.aborted) setResult(response.data.data) })
+            .catch(() => { if (!controller.signal.aborted) setError(true) })
+        return () => controller.abort()
+    }, [page, version])
+
+    function refresh(next) {
+        setPage(next)
+        setResult(null)
+        setError(false)
+        setVersion(value => value + 1)
+    }
+
+    async function review() {
+        if (busy || !selection) return
+        setBusy(true)
+        try {
+            await getCsrfCookie()
+            await api.patch('/admin/subscription-requests/' + selection.row.id, { decision: selection.decision })
+            refresh(result.data.length === 1 ? Math.max(1, page - 1) : page)
+        } catch {
+            setError(true)
+        } finally {
+            setSelection(null)
+            setBusy(false)
+        }
+    }
+
+    return <section className="space-y-3 rounded-md border border-border p-4">
+        <div className="flex items-center justify-between gap-3">
+            <h2>{t('planRequests')}</h2>
+            <Button variant="outline" disabled={busy} onClick={() => refresh(page)}>{t('reloadRequests')}</Button>
+        </div>
+        {error && <ErrorMessage>{t('planRequestError')}</ErrorMessage>}
+        {!result && !error && <p role="status">{t('loading')}</p>}
+        {result?.total === 0 && <p>{t('noPlanRequests')}</p>}
+        {result?.data.map(row => <div key={row.id} className="flex flex-wrap items-center gap-3">
+            <bdi>{row.user?.email ?? '#' + row.user_id}</bdi>
+            <bdi>{row.subscription_plan?.name} · {row.subscription_plan?.price} {row.subscription_plan?.currency}</bdi>
+            <Button disabled={busy || !row.subscription_plan?.is_active || row.user?.status !== 'active'}
+                onClick={() => setSelection({ row, decision: 'activate' })}>{t('activatePlan')}</Button>
+            <Button variant="outline" disabled={busy}
+                onClick={() => setSelection({ row, decision: 'decline' })}>{t('declinePlan')}</Button>
+        </div>)}
+        {result && <Pagination meta={result} onPageChange={refresh} disabled={busy} />}
+        <ConfirmDialog open={Boolean(selection)} title={t('planRequests')} onClose={() => !busy && setSelection(null)}
+            onConfirm={review} busy={busy} confirmLabel={t(selection?.decision === 'activate' ? 'activatePlan' : 'declinePlan')}>
+            <p><bdi>{selection?.row.user?.email}</bdi> · <bdi>{selection?.row.subscription_plan?.name}</bdi></p>
+            {selection?.decision === 'activate' && <p>{t('manualPlanConfirm')}</p>}
+        </ConfirmDialog>
+    </section>
 }
 
 export default PlansPage
