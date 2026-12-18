@@ -16,7 +16,7 @@ export default [
       { id: 'users', icon: Users, children: ['all', 'students', 'instructors'] },
       { id: 'applications', icon: Files },
       { id: 'catalog', icon: BookOpen },
-      { id: 'categoriesLevels', icon: Layers },
+      { id: 'levels', icon: Layers },
       { id: 'enrollments', icon: ListChecks },
     ],
   },

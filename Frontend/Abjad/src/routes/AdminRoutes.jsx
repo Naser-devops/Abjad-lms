@@ -3,14 +3,21 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import AdminLayout from "../layouts/AdminLayout";
 // Pages
 import DashboardPage from "../features/admin/dashboard/pages/DashboardPage";
-
 import AllUsersPage from "../features/admin/users/pages/AllUsersPage";
+import StudentsPage from "../features/admin/users/pages/StudentsPage";
+import InstructorsPage from "../features/admin/users/pages/InstructorsPage";
+import InstructorApplicationsPage from "../features/admin/users/pages/InstructorApplicationsPage";
+import LevelsPage from "../features/admin/levels/pages/LevelsPage";
 
 function AdminRoutes() {
 
     const destinations = {
         dashboard: "/admin/dashboard",
         all: "/admin/users",
+        students: "/admin/students",
+        instructors: "/admin/instructors",
+        applications: "/admin/applications",
+        levels: "/admin/levels",
     };
 
 
@@ -24,8 +31,13 @@ return (
 
             {/* Users */}
             <Route path="users" element={<AllUsersPage />} />
-
+            <Route path="students" element={<StudentsPage />} />
+            <Route path="instructors" element={<InstructorsPage />} />
+            <Route path="applications" element={<InstructorApplicationsPage />} />
+            <Route path="levels" element={<LevelsPage />} />
         </Route>
+
+        
     </Routes>
 );
 

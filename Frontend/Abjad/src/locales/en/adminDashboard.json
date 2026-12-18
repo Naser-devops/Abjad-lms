@@ -1,8 +1,98 @@
 {
+  "levels": {
+    "title": "Levels", "search": "Search levels...", "order": "Sort Order", "create": "Add Level",
+    "edit": "Edit Level", "delete": "Delete Level", "confirmDelete": "Delete this level?",
+    "created": "Level created.", "updated": "Level updated.", "deleted": "Level deleted.",
+    "required": "A name is required.", "nameLength": "Use at most 100 characters.",
+    "orderInvalid": "Enter a non-negative whole number.", "validation": "Please review the field errors.",
+    "authRequired": "An admin session is required.", "failed": "Unable to complete the request.",
+    "conflict": "Placement levels cannot be renamed or deleted. Levels in use cannot be deleted."
+  },
+  "applications": {
+    "title": "Instructor Applications", "search": "Search applicants...", "view": "View Application",
+    "submitted": "Submitted At", "approve": "Approve", "reject": "Reject",
+    "confirmApprove": "Approve this application?", "confirmReject": "Confirm rejection of this application.",
+    "reason": "Rejection Reason", "reasonRequired": "A rejection reason is required.", "invalidReason": "Enter a valid rejection reason.",
+    "approved": "Application approved.", "rejected": "Application rejected.", "reviewed": "This application has already been reviewed.",
+    "authRequired": "An admin session is required.", "failed": "Unable to complete the request.",
+    "documentsUnavailable": "Document links are unavailable from this API."
+  },
+  "instructors": {
+    "title": "Instructors", "search": "Search instructors...", "view": "View Instructor",
+    "edit": "Edit Instructor", "delete": "Delete Instructor", "approval": "Approval Status",
+    "confirmDelete": "Delete this instructor?", "updated": "Instructor updated.", "deleted": "Instructor deleted.",
+    "authRequired": "An admin session is required.", "failed": "Unable to complete the request.",
+    "conflict": "This instructor has course or payment history. Consider suspending the account.",
+    "validation": "Please review the field errors.", "required": "This field is required.",
+    "experienceInvalid": "Enter a non-negative whole number.", "notApproved": "This instructor is no longer approved.",
+    "fields": {
+      "name": "Name", "email": "Email", "phone": "Phone", "nationality": "Nationality", "bio": "Bio",
+      "specialization": "Specialization", "qualification": "Qualification", "experience_years": "Experience (years)",
+      "cv": "CV", "certificates": "Certificates"
+    }
+  },
+  "students": {
+    "selectLevel": "Select a level", "levelsError": "Unable to load levels.", "noLevels": "No levels available.",
+    "title": "Students", "search": "Search students...", "add": "Add Student",
+    "create": "Add Student", "view": "View Student", "edit": "Edit Student", "delete": "Delete Student",
+    "confirmDelete": "Delete this student?", "created": "Student created.",
+    "updated": "Student updated.", "deleted": "Student deleted.",
+    "authRequired": "An admin session is required.", "failed": "Unable to complete the request.",
+    "conflict": "This student has learning or payment history. Consider suspending the account.",
+    "validation": "Please review the field errors.", "required": "This field is required.",
+    "emailInvalid": "Enter a valid email address.", "levelRequired": "Enter a valid level ID.",
+    "passwordLength": "Use at least 8 characters.", "passwordMismatch": "Passwords must match.",
+    "fields": {
+      "name": "Name", "email": "Email", "level_id": "Level ID", "password": "Password",
+      "password_confirmation": "Confirm Password", "phone": "Phone", "nationality": "Nationality",
+      "native_language": "Native Language", "image": "Image"
+    }
+  },
+  "users": {
+    "title": "All Users",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "status": "Status",
+    "joined": "Joined At",
+    "search": "Search users...",
+    "allRoles": "All Roles",
+    "allStatuses": "All Statuses",
+    "roles": { "student": "Student", "instructor": "Instructor" },
+    "statuses": { "active": "Active", "suspended": "Suspended" },
+    "authRequired": "An admin session is required to view users.",
+    "loadError": "Unable to load users."
+  },
+  "login": {
+    "title": "Admin Login",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Log in",
+    "emailRequired": "Email is required.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Password is required.",
+    "failed": "Unable to log in.",
+    "unavailable": "Login is not connected yet."
+  },
   "totalUsers": "Total Users",
   "totalStudents": "Total Students",
   "totalInstructors": "Total Instructors",
   "totalCourses": "Total Courses",
   "totalEnrollments": "Total Enrollments",
-  "confirmedRevenue": "Confirmed Revenue"
+  "confirmedRevenue": "Confirmed Revenue",
+  "loadError": "Unable to load dashboard statistics.",
+  "studentRegistrations": "Student Registrations",
+  "instructorRegistrations": "Instructor Registrations",
+  "monthlyEnrollments": "Monthly Course Enrollments",
+  "enrollmentsByStatus": "Enrollments by Status",
+  "studentsByLevel": "Students by Level",
+  "coursesByStatus": "Courses by Status",
+  "count": "Count",
+  "status": {
+    "active": "Active",
+    "completed": "Completed",
+    "draft": "Draft",
+    "published": "Published",
+    "archived": "Archived"
+  }
 }

@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
-import { useTranslation } from "react-i18next";
 import AdminRoutes from "./AdminRoutes";
+import AdminLoginPage from "../features/admin/login/pages/AdminLoginPage";
 import HomePage from "../features/public/pages/HomePage";
 import CoursesPage from "../features/public/pages/CoursesPage";
 import CourseDetailsPage from "../features/public/pages/CourseDetailsPage";
@@ -38,6 +38,8 @@ function AppRoutes() {
 
     return (
         <Routes>
+
+            <Route path="/admin/login" element={<AdminLoginPage />} />
 
             {/* Public Routes */}
             <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories" }} footer={<HomeFooterLinks />} />}>

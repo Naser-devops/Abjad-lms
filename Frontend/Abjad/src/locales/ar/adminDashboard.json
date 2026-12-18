@@ -1,8 +1,98 @@
 {
+  "levels": {
+    "title": "المستويات", "search": "البحث عن المستويات...", "order": "ترتيب العرض", "create": "إضافة مستوى",
+    "edit": "تعديل المستوى", "delete": "حذف المستوى", "confirmDelete": "هل تريد حذف هذا المستوى؟",
+    "created": "تمت إضافة المستوى.", "updated": "تم تحديث المستوى.", "deleted": "تم حذف المستوى.",
+    "required": "اسم المستوى مطلوب.", "nameLength": "استخدم 100 حرف كحد أقصى.",
+    "orderInvalid": "أدخل عددًا صحيحًا غير سالب.", "validation": "يرجى مراجعة أخطاء الحقول.",
+    "authRequired": "يلزم تسجيل دخول الأدمن.", "failed": "تعذر إكمال الطلب.",
+    "conflict": "لا يمكن إعادة تسمية مستويات تحديد المستوى أو حذفها. لا يمكن حذف مستوى مستخدم."
+  },
+  "applications": {
+    "title": "طلبات المدرسين", "search": "البحث عن المتقدمين...", "view": "عرض الطلب",
+    "submitted": "تاريخ التقديم", "approve": "موافقة", "reject": "رفض",
+    "confirmApprove": "هل تريد الموافقة على الطلب؟", "confirmReject": "أكد رفض هذا الطلب.",
+    "reason": "سبب الرفض", "reasonRequired": "سبب الرفض مطلوب.", "invalidReason": "أدخل سبب رفض صحيحًا.",
+    "approved": "تمت الموافقة على الطلب.", "rejected": "تم رفض الطلب.", "reviewed": "تمت مراجعة هذا الطلب مسبقًا.",
+    "authRequired": "يلزم تسجيل دخول الأدمن.", "failed": "تعذر إكمال الطلب.",
+    "documentsUnavailable": "روابط المستندات غير متاحة من هذه الواجهة البرمجية."
+  },
+  "instructors": {
+    "title": "المدرسون", "search": "البحث عن المدرسين...", "view": "عرض المدرس",
+    "edit": "تعديل المدرس", "delete": "حذف المدرس", "approval": "حالة الموافقة",
+    "confirmDelete": "هل تريد حذف هذا المدرس؟", "updated": "تم تحديث المدرس.", "deleted": "تم حذف المدرس.",
+    "authRequired": "يلزم تسجيل دخول الأدمن.", "failed": "تعذر إكمال الطلب.",
+    "conflict": "لدى المدرس سجل دورات أو مدفوعات. يمكن إيقاف الحساب.",
+    "validation": "يرجى مراجعة أخطاء الحقول.", "required": "هذا الحقل مطلوب.",
+    "experienceInvalid": "أدخل عددًا صحيحًا غير سالب.", "notApproved": "لم يعد هذا المدرس معتمدًا.",
+    "fields": {
+      "name": "الاسم", "email": "البريد الإلكتروني", "phone": "الهاتف", "nationality": "الجنسية", "bio": "نبذة",
+      "specialization": "التخصص", "qualification": "المؤهل", "experience_years": "سنوات الخبرة",
+      "cv": "السيرة الذاتية", "certificates": "الشهادات"
+    }
+  },
+  "students": {
+    "selectLevel": "اختر المستوى", "levelsError": "تعذر تحميل المستويات.", "noLevels": "لا توجد مستويات متاحة.",
+    "title": "الطلاب", "search": "البحث عن الطلاب...", "add": "إضافة طالب",
+    "create": "إضافة طالب", "view": "عرض الطالب", "edit": "تعديل الطالب", "delete": "حذف الطالب",
+    "confirmDelete": "هل تريد حذف هذا الطالب؟", "created": "تمت إضافة الطالب.",
+    "updated": "تم تحديث الطالب.", "deleted": "تم حذف الطالب.",
+    "authRequired": "يلزم تسجيل دخول الأدمن.", "failed": "تعذر إكمال الطلب.",
+    "conflict": "لدى الطالب سجل تعلم أو مدفوعات. يمكن إيقاف الحساب.",
+    "validation": "يرجى مراجعة أخطاء الحقول.", "required": "هذا الحقل مطلوب.",
+    "emailInvalid": "أدخل بريدًا إلكترونيًا صحيحًا.", "levelRequired": "أدخل معرّف مستوى صحيحًا.",
+    "passwordLength": "استخدم 8 أحرف على الأقل.", "passwordMismatch": "كلمتا المرور غير متطابقتين.",
+    "fields": {
+      "name": "الاسم", "email": "البريد الإلكتروني", "level_id": "معرّف المستوى", "password": "كلمة المرور",
+      "password_confirmation": "تأكيد كلمة المرور", "phone": "الهاتف", "nationality": "الجنسية",
+      "native_language": "اللغة الأم", "image": "الصورة"
+    }
+  },
+  "users": {
+    "title": "جميع المستخدمين",
+    "name": "الاسم",
+    "email": "البريد الإلكتروني",
+    "role": "الدور",
+    "status": "الحالة",
+    "joined": "تاريخ التسجيل",
+    "search": "البحث عن المستخدمين...",
+    "allRoles": "جميع الأدوار",
+    "allStatuses": "جميع الحالات",
+    "roles": { "student": "طالب", "instructor": "مدرّس" },
+    "statuses": { "active": "نشط", "suspended": "موقوف" },
+    "authRequired": "يلزم تسجيل دخول الأدمن لعرض المستخدمين.",
+    "loadError": "تعذر تحميل المستخدمين."
+  },
+  "login": {
+    "title": "تسجيل دخول الأدمن",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "submit": "تسجيل الدخول",
+    "emailRequired": "البريد الإلكتروني مطلوب.",
+    "emailInvalid": "أدخل بريدًا إلكترونيًا صحيحًا.",
+    "passwordRequired": "كلمة المرور مطلوبة.",
+    "failed": "تعذر تسجيل الدخول.",
+    "unavailable": "لم يتم ربط تسجيل الدخول بعد."
+  },
   "totalUsers": "إجمالي المستخدمين",
   "totalStudents": "إجمالي الطلاب",
   "totalInstructors": "إجمالي المدرّسين",
   "totalCourses": "إجمالي الدورات",
   "totalEnrollments": "إجمالي التسجيلات",
-  "confirmedRevenue": "الإيرادات المؤكدة"
+  "confirmedRevenue": "الإيرادات المؤكدة",
+  "loadError": "تعذر تحميل إحصائيات لوحة التحكم.",
+  "studentRegistrations": "تسجيلات الطلاب",
+  "instructorRegistrations": "تسجيلات المدرسين",
+  "monthlyEnrollments": "التسجيلات الشهرية في الدورات",
+  "enrollmentsByStatus": "التسجيلات حسب الحالة",
+  "studentsByLevel": "الطلاب حسب المستوى",
+  "coursesByStatus": "الدورات حسب الحالة",
+  "count": "العدد",
+  "status": {
+    "active": "نشط",
+    "completed": "مكتمل",
+    "draft": "مسودة",
+    "published": "منشور",
+    "archived": "مؤرشف"
+  }
 }
