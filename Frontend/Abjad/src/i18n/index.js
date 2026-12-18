@@ -11,6 +11,7 @@ import enCategories from "../locales/en/categories.json";
 import enCourses from "../locales/en/courses.json";
 import enManagement from "../locales/en/management.json";
 import enPublic from "../features/public/locales/en.json";
+import enAuth from "../features/auth/locales/en.json";
 
 // Arabic translations
 import arCommon from "../locales/ar/common.json";
@@ -22,6 +23,8 @@ import arCategories from "../locales/ar/categories.json";
 import arCourses from "../locales/ar/courses.json";
 import arManagement from "../locales/ar/management.json";
 import arPublic from "../features/public/locales/ar.json";
+import arAuth from "../features/auth/locales/ar.json";
+import arPlacement from "../features/student/placement/locales/ar.json";
 
 const root = document.documentElement;
 
@@ -54,6 +57,7 @@ i18n.use(initReactI18next).init({
             courses: enCourses,
             management: enManagement,
             public: enPublic,
+            auth: enAuth,
         },
 
         ar: {
@@ -66,6 +70,8 @@ i18n.use(initReactI18next).init({
             courses: arCourses,
             management: arManagement,
             public: arPublic,
+            auth: arAuth,
+            placement: arPlacement,
         },
 
     },

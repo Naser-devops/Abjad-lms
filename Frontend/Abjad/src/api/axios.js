@@ -1,35 +1,20 @@
-import axios from "axios";
+import axios from 'axios'
 
-// Default backend URL
-const defaultURL = import.meta.env.DEV
-    ? "http://localhost:8000"
-    : "/";
+const configuredUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL
+const defaultUrl = import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin
+export const backendUrl = new URL(configuredUrl || defaultUrl, window.location.origin)
+  .href.replace(/\/api\/?$/, '').replace(/\/$/, '')
 
-// Shared Axios instance for Laravel API
-const api = axios.create({
-
-    baseURL:
-        import.meta.env.VITE_API_URL ||
-        import.meta.env.VITE_BACKEND_URL ||
-        defaultURL,
-
-    allowAbsoluteUrls: false,
-
-    withCredentials: true,
-
-    withXSRFToken: true,
-
-    headers: {
-        Accept: "application/json",
-    },
-
-});
-
-// Get CSRF cookie from Laravel
+export const api = axios.create({
+  baseURL: backendUrl,
+  allowAbsoluteUrls: false,
+  timeout: 10000,
+  withCredentials: true,
+  withXSRFToken: true,
+  headers: { Accept: 'application/json' },
+})
 export function getCsrfCookie() {
-
-    return api.get("/sanctum/csrf-cookie");
-
+  return api.get('/sanctum/csrf-cookie')
 }
 
-export default api;
+export default api

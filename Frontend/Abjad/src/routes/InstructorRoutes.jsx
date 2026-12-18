@@ -33,6 +33,8 @@ import CourseDetailsPage from "../features/instructor/courses/pages/CourseDetail
 
 // Route Protection
 import InstructorGuard from "../features/auth/instructor/InstructorGuard";
+import NotFoundPage from "../features/public/pages/NotFoundPage";
+import { readSessionRole, rememberSessionRole, signedIn, signedOut } from "../features/auth/authSlice";
 
 // Authentication API
 import {
@@ -97,6 +99,10 @@ function InstructorRoutes() {
 
                 if (status === 401 || status === 403) {
 
+                    if (readSessionRole() === "instructor") {
+                        rememberSessionRole(null);
+                        dispatch(signedOut(status === 401 ? "expired" : "denied"));
+                    }
                     dispatch(clearInstructor());
 
                 } else {
@@ -128,6 +134,13 @@ function InstructorRoutes() {
 
     }, [dispatch]);
 
+    useEffect(() => {
+        if (!checkingSession && instructor) {
+            rememberSessionRole("instructor");
+            dispatch(signedIn({ account: instructor, role: "instructor" }));
+        }
+    }, [checkingSession, dispatch, instructor]);
+
     // Handle instructor logout
     async function handleLogout() {
 
@@ -139,6 +152,8 @@ function InstructorRoutes() {
 
             await logoutInstructor();
 
+            rememberSessionRole(null);
+            dispatch(signedOut());
             dispatch(clearInstructor());
 
             toast.success(t("logoutSuccess"));
@@ -152,10 +167,13 @@ function InstructorRoutes() {
             // Session may have already expired
             if (error.response?.status === 401) {
 
+                rememberSessionRole(null);
+                dispatch(signedOut("expired"));
                 dispatch(clearInstructor());
 
-                navigate("/instructor/login", {
+                navigate("/session-expired", {
                     replace: true,
+                    state: { role: "instructor" },
                 });
 
             } else {
@@ -295,6 +313,7 @@ function InstructorRoutes() {
                     <Route path="courses/create" element={<CreateCoursePage />} />
                     <Route path="courses/:id" element={<CourseDetailsPage />} />
                     <Route path="courses/:id/edit" element={<EditCoursePage />} />
+                    <Route path="*" element={<NotFoundPage />} />
 
                 </Route>
 

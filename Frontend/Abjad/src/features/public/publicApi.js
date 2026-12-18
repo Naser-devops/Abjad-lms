@@ -1,7 +1,7 @@
 import axios from 'axios'
+import { backendUrl } from '../../api/axios'
 
-const defaultApiUrl = import.meta.env.DEV ? 'http://localhost:8000/api' : '/api'
-const apiUrl = import.meta.env.VITE_API_URL || defaultApiUrl
+const apiUrl = backendUrl + '/api'
 const publicApi = axios.create({
   baseURL: apiUrl,
   timeout: 10000,
@@ -57,6 +57,27 @@ export async function getCategoryCatalog(page, signal, perPage = 9) {
 
 export async function getCourseCatalog(params, signal) {
   const response = await publicApi.get('/courses', { params, signal })
+  return response.data.data
+}
+
+export async function getPublicPlans(page, signal) {
+  const response = await publicApi.get('/plans', {
+    params: { page, per_page: 6 },
+    signal,
+  })
+  return response.data.data
+}
+
+export async function getPublicInstructors(page, signal, perPage = 9) {
+  const response = await publicApi.get('/instructors', { params: { page, per_page: perPage }, signal })
+  return response.data.data
+}
+
+export async function getPublicInstructor(id, page, signal) {
+  const response = await publicApi.get('/instructors/' + encodeURIComponent(id), {
+    params: { page, per_page: 9 },
+    signal,
+  })
   return response.data.data
 }
 
