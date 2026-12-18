@@ -3,7 +3,7 @@ import { clearInstructor, setAuthError, setInstructor } from '../../auth/instruc
 import { getCourses, getCourse, saveCourse, getCourseOptions } from './courseApi'
 import { apiError } from '../contentApi'
 
-export const fetchCourses = createAsyncThunk('courses/list', async (filters, { rejectWithValue, signal }) => {
+export const fetchCourses = createAsyncThunk('instructorCourses/list', async (filters, { rejectWithValue, signal }) => {
   try {
     return await getCourses(filters, signal)
   } catch (error) {
@@ -11,7 +11,7 @@ export const fetchCourses = createAsyncThunk('courses/list', async (filters, { r
   }
 })
 
-export const fetchCourse = createAsyncThunk('courses/detail', async (id, { rejectWithValue, signal }) => {
+export const fetchCourse = createAsyncThunk('instructorCourses/detail', async (id, { rejectWithValue, signal }) => {
   try {
     return await getCourse(id, signal)
   } catch (error) {
@@ -19,19 +19,19 @@ export const fetchCourse = createAsyncThunk('courses/detail', async (id, { rejec
   }
 })
 
-export const mutateCourse = createAsyncThunk('courses/save', async (args, { rejectWithValue, getState, requestId }) => {
+export const mutateCourse = createAsyncThunk('instructorCourses/save', async (args, { rejectWithValue, getState, requestId }) => {
   try {
-    const result = await saveCourse(args, () => getState().courses.mutationId === requestId)
+    const result = await saveCourse(args, () => getState().instructorCourses.mutationId === requestId)
     // Ignore results from a session that has ended or changed.
-    if (getState().courses.mutationId !== requestId) return rejectWithValue({ cancelled: true })
+    if (getState().instructorCourses.mutationId !== requestId) return rejectWithValue({ cancelled: true })
     return result ?? null
   } catch (error) {
-    if (getState().courses.mutationId !== requestId) return rejectWithValue({ cancelled: true })
+    if (getState().instructorCourses.mutationId !== requestId) return rejectWithValue({ cancelled: true })
     return rejectWithValue(apiError(error))
   }
-}, { condition: (_, { getState }) => getState().courses.mutationStatus !== 'loading' })
+}, { condition: (_, { getState }) => getState().instructorCourses.mutationStatus !== 'loading' })
 
-export const fetchCourseOptions = createAsyncThunk('courses/options', async (_, { rejectWithValue, signal }) => {
+export const fetchCourseOptions = createAsyncThunk('instructorCourses/options', async (_, { rejectWithValue, signal }) => {
   try {
     return await getCourseOptions(signal)
   } catch (error) {
@@ -47,7 +47,7 @@ const initialState = {
 }
 
 const slice = createSlice({
-  name: 'courses',
+  name: 'instructorCourses',
   initialState,
   reducers: {},
   extraReducers: builder => {

@@ -19,7 +19,7 @@ export default function CoursesPage() {
   const { t } = useTranslation('courses')
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const { items, pagination, status, error, options, optionsError, mutationStatus } = useSelector(state => state.courses)
+  const { items, pagination, status, error, options, optionsError, mutationStatus } = useSelector(state => state.instructorCourses)
   const [filters, setFilters] = useState({ search: '', category_id: '', level_id: '', status: '', sort_by: 'created_at', sort_dir: 'desc', page: 1, per_page: 12 })
   const [refresh, setRefresh] = useState(0)
   const [confirmation, setConfirmation] = useState(null)

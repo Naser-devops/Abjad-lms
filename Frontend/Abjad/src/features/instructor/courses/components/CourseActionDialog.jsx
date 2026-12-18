@@ -9,7 +9,7 @@ import { errorText } from '../../contentApi'
 export default function CourseActionDialog({ confirmation, onClose, onSuccess }) {
   const { t } = useTranslation('courses')
   const dispatch = useDispatch()
-  const busy = useSelector(state => state.courses.mutationStatus === 'loading')
+  const busy = useSelector(state => state.instructorCourses.mutationStatus === 'loading')
   async function confirm() {
     try {
       await dispatch(mutateCourse({ id: confirmation.course.id, operation: confirmation.action })).unwrap()

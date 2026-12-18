@@ -18,7 +18,7 @@ export default function CourseEditorPage({ editing = false }) {
   const { t } = useTranslation('courses')
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const { selected, detailError, detailStatus, options, optionsError, optionsStatus, mutationStatus } = useSelector(state => state.courses)
+  const { selected, detailError, detailStatus, options, optionsError, optionsStatus, mutationStatus } = useSelector(state => state.instructorCourses)
 
   useEffect(() => {
     const request = dispatch(fetchCourseOptions())

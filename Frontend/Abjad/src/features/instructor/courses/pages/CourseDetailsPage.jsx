@@ -23,7 +23,7 @@ export default function CourseDetailsPage() {
   const { t, i18n } = useTranslation('courses')
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const { selected: course, detailStatus, detailError, mutationStatus } = useSelector(state => state.courses)
+  const { selected: course, detailStatus, detailError, mutationStatus } = useSelector(state => state.instructorCourses)
   const [confirmation, setConfirmation] = useState(null)
   const [refresh, setRefresh] = useState(0)
   const back = () => navigate('/instructor/courses')
