@@ -37,8 +37,13 @@ export default function QuestionForm({ question, onSave, onCancel, busy }) {
       return
     }
     try {
-      await onSave({ question_text: values.question_text.trim(), question_type: type, options: choices,
-        correct_answer: { value: values.correct }, points: 1, explanation: values.explanation.trim() || null })
+      const data = {
+        question_text: values.question_text.trim(), question_type: type, options: choices,
+        correct_answer: { value: values.correct }, explanation: values.explanation.trim() || null,
+      }
+      // Let the server keep the existing weight when editing a question.
+      if (!question?.id) data.points = 1
+      await onSave(data)
     } catch (error) {
       if (error.cancelled || error.name === 'ConditionError') return
       for (const field of Object.keys(error.fields ?? {})) {
