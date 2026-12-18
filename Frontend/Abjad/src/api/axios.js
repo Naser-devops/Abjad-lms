@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-const configuredUrl = import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_API_URL
+const configuredUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL
 const defaultUrl = import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin
 export const backendUrl = new URL(configuredUrl || defaultUrl, window.location.origin)
   .href.replace(/\/api\/?$/, '').replace(/\/$/, '')

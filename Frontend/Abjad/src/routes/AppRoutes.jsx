@@ -89,9 +89,7 @@ function AppRoutes() {
                 </Route>
             </Route>
 
-            <Route element={<ProtectedRoute role="instructor" requireApproval />}>
-                <Route path="/instructor/*" element={<InstructorRoutes />} />
-            </Route>
+            <Route path="/instructor/*" element={<InstructorRoutes />} />
 
             <Route element={<ProtectedRoute role="student" />}>
                 <Route path="student" element={<StudentLayout destinations={studentDestinations} account={<AuthActions />} />}>

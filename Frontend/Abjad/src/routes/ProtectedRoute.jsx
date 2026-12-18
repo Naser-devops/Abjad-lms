@@ -5,7 +5,7 @@ import Loader from '../components/feedback/Loader'
 import GeneralError from '../features/public/components/GeneralError'
 import { sessionCheckStarted } from '../features/auth/authSlice'
 
-export default function ProtectedRoute({ role, requireApproval = false }) {
+export default function ProtectedRoute({ role }) {
   const dispatch = useDispatch()
   const { t } = useTranslation('auth')
   const session = useSelector(state => state.auth)
@@ -18,7 +18,7 @@ export default function ProtectedRoute({ role, requireApproval = false }) {
   if (session.status === 'expired') return <Navigate to="/session-expired" replace state={{ from: pathname, role }} />
   if (session.status === 'denied') return <Navigate to="/access-denied" replace />
   if (session.status !== 'authenticated') return <Navigate to="/login" replace state={{ from: pathname, role }} />
-  if (session.role !== role || (requireApproval && !session.account.can_access_dashboard)) {
+  if (session.role !== role) {
     return <Navigate to="/access-denied" replace />
   }
   return <Outlet />
