@@ -1,0 +1,47 @@
+name: Abjad checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'Backend/Abjad/**'
+      - 'Frontend/Abjad/**'
+      - '.github/workflows/abjad-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  laravel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Backend/Abjad
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: php artisan test
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Frontend/Abjad
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-fund --no-audit
+      - run: npm run build
+      - run: npm run lint
