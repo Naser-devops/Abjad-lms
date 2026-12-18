@@ -9,7 +9,8 @@ import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import Pagination from '../../../components/tables/Pagination'
 import SubscriptionCard from '../components/SubscriptionCard'
-import { getCurrentSubscription, getPlans } from '../api/subscriptions'
+import api, { getCsrfCookie } from '../../../api/axios'
+import { getCurrentSubscription, getPlans, getSubscriptions } from '../api/subscriptions'
 
 export default function SubscriptionPlansPage() {
   const { t } = useTranslation()
@@ -17,6 +18,10 @@ export default function SubscriptionPlansPage() {
   const [page, setPage] = useState(1)
   const [plans, setPlans] = useState(null)
   const [current, setCurrent] = useState(null)
+  const [pending, setPending] = useState(null)
+  const [ready, setReady] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [requestError, setRequestError] = useState('')
   const [currentError, setCurrentError] = useState(false)
   const [errorKey, setErrorKey] = useState('')
   const [reload, setReload] = useState(0)
@@ -47,8 +52,12 @@ export default function SubscriptionPlansPage() {
     let active = true
     async function loadCurrent() {
       try {
-        const subscription = await getCurrentSubscription()
-        if (active) setCurrent(subscription)
+        const [subscription, requests] = await Promise.all([getCurrentSubscription(), getSubscriptions('pending')])
+        if (active) {
+          setCurrent(subscription)
+          setPending(requests.data[0] ?? null)
+          setReady(true)
+        }
       } catch {
         if (active) setCurrentError(true)
       }
@@ -70,7 +79,24 @@ export default function SubscriptionPlansPage() {
     setPage(newPage)
   }
 
+  async function requestPlan(planId) {
+    if (!ready || current || pending || sending) return
+    setSending(true)
+    setRequestError('')
+    try {
+      await getCsrfCookie()
+      const response = await api.post('/api/student/subscriptions', { plan_id: planId })
+      setPending(response.data.data)
+    } catch {
+      setRequestError('planRequestError')
+    } finally {
+      setSending(false)
+    }
+  }
+
   function retry() {
+    setReady(false)
+    setRequestError('')
     setPlans(null)
     setErrorKey('')
     setCurrentError(false)
@@ -81,7 +107,10 @@ export default function SubscriptionPlansPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('billingPlans')} />
-      <p className="text-muted">{t('billingPurchaseUnavailable')}</p>
+      <p className="text-muted">{t('manualPlanNotice')}</p>
+      {pending && <p role="status">{t('planRequestPending')}</p>}
+      {(pending || requestError) && <Button variant="outline" onClick={retry}>{t('retry')}</Button>}
+      {requestError && <ErrorMessage>{t(requestError)}</ErrorMessage>}
       <Select label={t('billingCycle')} value={cycle} onChange={changeCycle}>
         <option value="">{t('billingAllCycles')}</option>
         <option value="monthly">{t('billingCycles.monthly')}</option>
@@ -93,7 +122,12 @@ export default function SubscriptionPlansPage() {
       {plans && plans.data.length === 0 && <EmptyState title={t('billingNoPlans')} />}
       {plans && <div className="grid gap-4 md:grid-cols-2 wide:grid-cols-3">
         {plans.data.filter(plan => plan.is_active === true).map(plan => (
-          <SubscriptionCard key={plan.id} plan={plan} current={current?.plan_id === plan.id} />
+          <div key={plan.id} className="space-y-3">
+            <SubscriptionCard plan={plan} current={current?.plan_id === plan.id} />
+            {ready && !current && !pending && (
+              <Button disabled={sending} onClick={() => requestPlan(plan.id)}>{t('requestPlan')}</Button>
+            )}
+          </div>
         ))}
       </div>}
       {plans && <Pagination meta={plans} onPageChange={changePage} />}
