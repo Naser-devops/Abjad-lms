@@ -34,6 +34,9 @@ class LessonController extends Controller
             abort_if(isset($data['sort_order']) && (int) $data['sort_order'] !== $next, 422, 'Append lessons in order or use reorder.');
             $data['sort_order'] = $next;
             $lesson = $course->lessons()->create($data);
+            // Preserve every lesson completion. The new lesson is now outstanding.
+            $course->enrollments()->where('status', 'completed')
+                ->update(['status' => 'active', 'completed_at' => null]);
 
             return response()->json($this->show($course, $lesson), 201);
         });
@@ -63,10 +66,21 @@ class LessonController extends Controller
     public function destroy(Course $course, Lesson $lesson, Sequence $sequence)
     {
         return DB::transaction(function () use ($course, $lesson, $sequence) {
-            Course::lockForUpdate()->findOrFail($course->id);
+            $course = Course::lockForUpdate()->findOrFail($course->id);
+            $lesson = $course->lessons()->findOrFail($lesson->id);
+            abort_if($course->lessons()->count() === 1
+                && ($course->status === 'published' || $course->enrollments()->exists()),
+                409, 'Keep at least one lesson in a published or enrolled course.');
             abort_if($lesson->progress()->exists() || $lesson->quizzes()->exists(), 409, 'Lesson has progress or quizzes.');
             $lesson->delete();
-            $sequence->reorder($course->lessons(), $course->lessons()->pluck('id')->all());
+            $remaining = $course->lessons()->pluck('id')->all();
+            $sequence->reorder($course->lessons(), $remaining);
+            if ($remaining) {
+                $course->enrollments()->where('status', 'active')
+                    ->whereHas('progress', fn ($q) => $q->where('is_completed', true)
+                        ->whereIn('lesson_id', $remaining), '=', count($remaining))
+                    ->update(['status' => 'completed', 'completed_at' => now()]);
+            }
 
             return response()->noContent();
         });
