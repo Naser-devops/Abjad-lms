@@ -64,6 +64,12 @@ class CourseController extends Controller
             abort(404);
         }
         $course->load(['instructor:id,name', 'category:id,name', 'level:id,name'])->loadCount('enrollments');
+        if ($course->instructor) {
+            $course->instructor->setAttribute(
+                'has_public_profile',
+                Instructor::query()->publiclyListed()->whereKey($course->instructor_id)->exists(),
+            );
+        }
 
         return response()->json(['success' => true, 'data' => $course]);
     }
