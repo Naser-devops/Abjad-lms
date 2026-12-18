@@ -1,0 +1,139 @@
+@font-face {
+  font-family: Cairo;
+  src: url("../assets/fonts/Cairo-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Cairo;
+  src: url("../assets/fonts/Cairo-500.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Cairo;
+  src: url("../assets/fonts/Cairo-600.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Cairo;
+  src: url("../assets/fonts/Cairo-700.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Cairo;
+  src: url("../assets/fonts/Cairo-800.ttf") format("truetype");
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url("../assets/fonts/Outfit-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url("../assets/fonts/Outfit-500.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url("../assets/fonts/Outfit-600.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url("../assets/fonts/Outfit-700.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url("../assets/fonts/Outfit-800.ttf") format("truetype");
+  font-weight: 800;
+  font-display: swap;
+}
+
+@layer base {
+  html { background: var(--color-background); scrollbar-color: var(--color-muted) transparent; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { @apply font-sans text-body leading-body text-text; overflow-wrap: anywhere; }
+  :lang(ar) { @apply font-arabic leading-arabic tracking-normal; }
+  [lang=en] { @apply font-sans; }
+  h1, h2, h3, h4 { @apply font-semibold text-heading; }
+  h1 { @apply text-title; }
+  h1:lang(en) { @apply leading-tight tracking-tight; }
+  h2 { @apply text-2xl md:text-3xl; }
+  h3 { @apply text-xl md:text-2xl; }
+  h4 { @apply text-xl; }
+  button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
+  button, a, input, textarea, select { transition: background-color var(--fast), color var(--fast); }
+  :disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  ::selection { background: var(--mint); color: var(--deep); }
+  svg { flex-shrink: 0; }
+}
+
+@layer components {
+  .wrap { width: min(100% - 2rem, var(--public-max)); margin-inline: auto; }
+  .ink {
+    --color-heading: var(--paper);
+    --color-text: var(--color-sidebar-text);
+    --color-focus: var(--mint);
+    --color-primary: var(--mint);
+    --color-on-primary: var(--deep);
+    --color-surface-hover: var(--ocean);
+    --color-interactive: var(--soft);
+    color: var(--color-sidebar-text);
+    background: var(--gradient-reading);
+  }
+  .control {
+    @apply w-full min-w-0 rounded-sm border border-control-border bg-surface px-3 py-2 text-text
+      placeholder:text-muted disabled:bg-disabled disabled:text-muted aria-invalid:border-error;
+    min-height: 48px;
+  }
+  .panel {
+    @apply fixed max-w-full overflow-auto bg-surface-elevated text-text shadow-floating;
+    max-height: 100dvh;
+    animation: rise var(--standard) ease-out;
+  }
+  .panel::backdrop { background: var(--color-overlay); }
+  .panel:not(.drawer) { margin: auto; max-width: calc(100% - 2rem); max-height: calc(100dvh - 2rem); }
+  .drawer { margin: 0; inset-inline: 0 auto; height: 100dvh; animation-name: slide; }
+  .drawer:dir(rtl) { --offset: 100%; }
+  .rail { transition: width var(--standard); }
+  .reveal { animation: rise var(--slow) ease-out both; }
+  .fade { animation: fade var(--standard) ease-out; }
+  .stagger > * { animation: rise var(--slow) ease-out both; animation-delay: var(--delay,0ms); }
+  .stagger > :nth-child(2) { --delay: 50ms; }
+  .stagger > :nth-child(3) { --delay: 100ms; }
+  .stagger > :nth-child(4) { --delay: 150ms; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes slide { from { transform: translateX(var(--offset,-100%)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s; animation-delay: 0s; transition-duration: 0s; scroll-behavior: auto; }
+}
+
+@layer components {
+  .sidebar {
+    --color-heading: var(--paper);
+    --color-focus: var(--mint);
+    --color-surface-hover: var(--ocean);
+    --color-primary: var(--mint);
+    background: var(--deep);
+    color: var(--color-sidebar-text);
+    border-inline-end: 1px solid var(--color-sidebar-active);
+  }
+  .sidebar.drawer > div { padding-inline: 0; }
+  .sidebar.drawer h2 { padding-inline-start: 1rem; }
+  .sidebar.drawer h2 + button { margin-inline-end: .5rem; }
+  .sidebar [role=link] { cursor: default; }
+}
