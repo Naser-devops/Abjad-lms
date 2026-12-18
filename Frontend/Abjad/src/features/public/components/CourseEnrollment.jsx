@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Check, BookOpen } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -7,13 +7,12 @@ import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import Loader from '../../../components/feedback/Loader'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
-import { rememberSessionRole, sessionCheckStarted, signedOut } from '../../auth/authSlice'
+import { sessionCheckStarted } from '../../auth/authSlice'
 import { enrollInCourse, getCourseEnrollment } from '../enrollmentApi'
 import CoursePlans from './CoursePlans'
 
-function StudentEnrollment({ courseId, coursePath }) {
+function StudentEnrollment({ courseId }) {
   const { t } = useTranslation('public')
-  const dispatch = useDispatch()
   const navigate = useNavigate()
   const [status, setStatus] = useState('checking')
   const [activeEnrollment, setActiveEnrollment] = useState(null)
@@ -28,11 +27,8 @@ function StudentEnrollment({ courseId, coursePath }) {
       setStatus(enrollment ? 'enrolled' : 'ready')
     }).catch(error => {
       if (controller.signal.aborted) return
-      if (error.response?.status === 401) {
-        rememberSessionRole(null)
-        dispatch(signedOut('expired'))
-        navigate('/session-expired', { replace: true, state: { role: 'student', from: coursePath } })
-      } else if (error.response?.status === 403) {
+      if (error.response?.status === 401) return
+      if (error.response?.status === 403) {
         navigate('/access-denied', { replace: true })
       } else {
         setErrorKey('enrollment.lookupError')
@@ -41,7 +37,7 @@ function StudentEnrollment({ courseId, coursePath }) {
     })
 
     return () => controller.abort()
-  }, [courseId, coursePath, dispatch, navigate, lookup])
+  }, [courseId, navigate, lookup])
 
   async function handleEnroll() {
     if (status !== 'ready') return
@@ -58,12 +54,7 @@ function StudentEnrollment({ courseId, coursePath }) {
         setLookup(count => count + 1)
         return
       }
-      if (code === 401) {
-        rememberSessionRole(null)
-        dispatch(signedOut('expired'))
-        navigate('/session-expired', { replace: true, state: { role: 'student', from: coursePath } })
-        return
-      }
+      if (code === 401) return
       if (code === 403 && error.response?.data?.message === 'Account is suspended.') {
         navigate('/access-denied', { replace: true })
         return
@@ -108,7 +99,17 @@ export default function CourseEnrollment({ courseId }) {
   const { t } = useTranslation('public')
   const { status, role, account } = useSelector(state => state.auth)
   const dispatch = useDispatch()
+  const navigate = useNavigate()
+  const hadStudentSession = useRef(false)
+  const isStudent = status === 'authenticated' && role === 'student'
   const coursePath = '/courses/' + courseId
+
+  useEffect(() => {
+    if (hadStudentSession.current && status === 'expired') {
+      navigate('/session-expired', { replace: true, state: { role: 'student', from: coursePath } })
+    }
+    hadStudentSession.current = isStudent
+  }, [coursePath, isStudent, navigate, status])
 
   return (
     <Card aria-labelledby="course-enrollment">
@@ -116,8 +117,8 @@ export default function CourseEnrollment({ courseId }) {
       <p className="mb-4 mt-2 text-sm text-muted">{t('enrollment.requirements')}</p>
       {status === 'checking' && <Loader />}
       {status === 'checkError' && <Button variant="outline" onClick={() => dispatch(sessionCheckStarted())}>{t('retry')}</Button>}
-      {status === 'authenticated' && role === 'student' && (
-        <StudentEnrollment key={account.id} courseId={courseId} coursePath={coursePath} />
+      {isStudent && (
+        <StudentEnrollment key={account.id} courseId={courseId} />
       )}
       {status === 'authenticated' && role !== 'student' && (
         <p className="text-muted">{t('enrollment.studentOnly')}</p>

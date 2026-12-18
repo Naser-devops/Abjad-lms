@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit'
 import coursesReducer from '../features/public/slices/coursesSlice'
 import authReducer from '../features/auth/authSlice'
+import { registerStudentSessionExpiry } from '../features/auth/studentSessionExpiry'
 import instructorAuthReducer from '../features/auth/instructor/instructorAuthSlice'
 import categoryReducer from '../features/instructor/categories/categorySlice'
 import courseReducer from '../features/instructor/courses/courseSlice'
@@ -16,3 +17,5 @@ export const store = configureStore({
     dashboard: dashboardReducer,
   },
 })
+
+registerStudentSessionExpiry(store)

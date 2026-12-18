@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import Loader from '../../../components/feedback/Loader'
 import GeneralError from '../../public/components/GeneralError'
-import { rememberSessionRole, signedOut } from '../../auth/authSlice'
 import PlacementResult from './PlacementResult'
 import { getPlacementQuiz, getPlacementResult, placementMediaUrl, submitPlacement } from './placementApi'
 
@@ -14,7 +12,6 @@ const subjects = ['vocabulary', 'grammar', 'reading', 'listening']
 
 export default function PlacementPage() {
   const { t } = useTranslation('placement', { lng: 'ar' })
-  const dispatch = useDispatch()
   const navigate = useNavigate()
   const titleRef = useRef(null)
   const [status, setStatus] = useState('loading')
@@ -46,10 +43,8 @@ export default function PlacementPage() {
       } catch (error) {
         if (controller.signal.aborted) return
         const code = error.response?.status
-        if (code === 401) {
-          rememberSessionRole(null)
-          dispatch(signedOut('expired'))
-        } else if (code === 403) {
+        if (code === 401) return
+        if (code === 403) {
           navigate('/access-denied', { replace: true })
         } else {
           setErrorKey(code === 503 ? 'unavailable' : 'loadError')
@@ -60,7 +55,7 @@ export default function PlacementPage() {
 
     load()
     return () => controller.abort()
-  }, [dispatch, navigate, retry])
+  }, [navigate, retry])
 
   useEffect(() => {
     if (status === 'quiz') titleRef.current?.focus()
@@ -93,10 +88,8 @@ export default function PlacementPage() {
           code = resultError.response?.status
         }
       }
-      if (code === 401) {
-        rememberSessionRole(null)
-        dispatch(signedOut('expired'))
-      } else if (code === 403) {
+      if (code === 401) return
+      if (code === 403) {
         navigate('/access-denied', { replace: true })
       } else {
         setSubmitError(code === 419 ? 'auth:csrfRetry' : 'submitError')
