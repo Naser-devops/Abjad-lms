@@ -147,6 +147,10 @@ class QuizController extends Controller
         $earned = 0;
         $total = 0;
         foreach ($questions as $question) {
+            $options = $question->question_type === 'true_false' ? ['true', 'false'] : $question->options;
+            if (! is_array($options) || ! in_array($answers[$question->id]['value'], $options, true)) {
+                return response()->json(['success' => false, 'message' => 'Choose a valid option for each question.'], 422);
+            }
             $total += $question->points;
             if ($answers[$question->id]['value'] === ($question->correct_answer['value'] ?? null)) {
                 $earned += $question->points;
