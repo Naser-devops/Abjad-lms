@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "../features/public/pages/HomePage";
 import CoursesPage from "../features/public/pages/CoursesPage";
 import CourseDetailsPage from "../features/public/pages/CourseDetailsPage";
@@ -20,6 +20,7 @@ import SessionLoader from "../features/auth/components/SessionLoader";
 // Layouts
 import PublicLayout from "../layouts/PublicLayout";
 import AuthLayout from "../layouts/AuthLayout";
+import StudentLayout from "../layouts/StudentLayout";
 import GuestRoute from "./GuestRoute";
 import ProtectedRoute from "./ProtectedRoute";
 
@@ -28,6 +29,8 @@ import Loader from "../components/feedback/Loader";
 
 const AccountPage = lazy(() => import("../features/auth/pages/AccountPage"));
 const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
+const PlacementPage = lazy(() => import("../features/student/placement/PlacementPage"));
+const studentDestinations = { placement: "/student/placement", browse: "/courses" };
 
 // Design preview is available only in development
 const Preview = import.meta.env.DEV
@@ -44,7 +47,7 @@ function AppRoutes() {
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories" }} account={<AuthActions />} footer={<HomeFooterLinks />} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index
@@ -74,6 +77,13 @@ function AppRoutes() {
 
             <Route element={<ProtectedRoute role="instructor" requireApproval />}>
                 <Route path="/instructor/*" element={<InstructorRoutes />} />
+            </Route>
+
+            <Route element={<ProtectedRoute role="student" />}>
+                <Route path="student" element={<StudentLayout destinations={studentDestinations} account={<AuthActions />} />}>
+                    <Route index element={<Navigate to="placement" replace />} />
+                    <Route path="placement" element={<div lang="ar" dir="rtl"><PlacementPage /></div>} />
+                </Route>
             </Route>
 
             {/* Design System Preview */}

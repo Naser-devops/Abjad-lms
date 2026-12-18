@@ -16,6 +16,7 @@ import arValidation from "../locales/ar/validation.json";
 import arDashboard from "../locales/ar/dashboard.json";
 import arPublic from "../features/public/locales/ar.json";
 import arAuth from "../features/auth/locales/ar.json";
+import arPlacement from "../features/student/placement/locales/ar.json";
 
 const root = document.documentElement;
 
@@ -54,6 +55,7 @@ i18n.use(initReactI18next).init({
             dashboard: arDashboard,
             public: arPublic,
             auth: arAuth,
+            placement: arPlacement,
         },
 
     },

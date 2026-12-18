@@ -16,6 +16,7 @@ export default function GuestRoute() {
   }
   if (status === 'authenticated') {
     if (role === 'instructor') return <Navigate to="/instructor" replace />
+    if (role === 'student') return <Navigate to="/student/placement" replace />
     return <Navigate to="/" replace />
   }
   return <Outlet />
