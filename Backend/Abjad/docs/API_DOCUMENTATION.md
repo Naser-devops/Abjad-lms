@@ -2,6 +2,12 @@
 
 Controllers are organized under `app/Http/Controllers/Api`: shared authentication in `AuthController.php`, and endpoint controllers in `Admin/`, `Instructor/`, `Student/`, and `Public/`. Existing student, instructor, and public URLs remain available.
 
+## Setup and upgrade checks
+
+- Run `php artisan migrate --seed` on a new database. The default seeder initializes the placement quiz and levels. Demo users are limited to local and test environments. For an existing database, run `php artisan db:seed --class=PlacementTestSeeder` after reviewing the existing quiz and checking the three files in `public/placement-audio`. The seeder stops on conflicting published content.
+- For a pending instructor schema upgrade, take a backup and pause writes first. The migration copies all accounts including soft-deleted ones to applications, compares every professional field and stops on differences before removing legacy columns. Resolve discrepancies in a staging copy first. Already migrated databases need no repeat migration.
+- Build the frontend with `VITE_API_URL` set to the backend origin if it is hosted separately. Without an override the production build uses the page origin, and the development server uses `http://localhost:8000`. Serve the API, Sanctum and media paths from the same origin or configure the origins and cookies below.
+
 ## Connection and responses
 
 Routes live under `/api` and use **Laravel Sanctum SPA cookie authentication**. Protected routes use `auth:sanctum` plus role middleware. The browser must send its session cookie, and POST/PATCH/DELETE requests must send the CSRF token. Send `Accept: application/json` for JSON errors. There is no bearer token endpoint.
@@ -74,7 +80,9 @@ Example combined query: `/api/courses?search=arabic&level_id=1&category_id=2&sor
 | --- | --- | --- |
 | GET | `/api/student/dashboard` | Own enrollment count, completed count, `overall_learning_progress` percentage based on completed lessons, recent courses with completed lesson counts, quiz results, placement result, level, and courses matching current level. |
 | GET | `/api/student/enrollments` | `search` course title; `status=active|completed`, `course_id`; sort `id,enrolled_at,completed_at`. |
-| GET | `/api/student/enrollments/{enrollment}` | Own enrollment and lesson progress. |
+| GET | `/api/student/enrollments/{enrollment}` | Own enrollment and lesson progress, including the current user’s `own_review` or null. The list endpoint includes `course.lessons_count`. |
+| POST | `/api/student/subscriptions` | Send `plan_id` for an active plan. Creates one pending manual request without access, automatic renewal or any charge. Existing requests and overlapping access return 409. |
+| POST | `/api/student/enrollments/{enrollment}/lessons/{lesson}/watch` | Send `seconds` (1–30) sampled during embedded playback. Returns 204. Samples estimate viewing time and do not complete lessons. |
 | GET | `/api/student/subscriptions` | Own subscriptions; `status`; sort `id,starts_at,ends_at,created_at`. |
 | GET | `/api/student/payments` | Own subscription payment history; `status`, `payment_method`, `date_from`, `date_to`; sort `id,amount,paid_at,created_at`. |
 | POST | `/api/student/courses/{course}/enroll` | No body. Requires a current subscription and a published course at or below the student level. |
@@ -83,8 +91,9 @@ Example combined query: `/api/courses?search=arabic&level_id=1&category_id=2&sor
 | PATCH | `/api/student/reviews/{review}` | Update own review with the same fields. |
 | DELETE | `/api/student/reviews/{review}` | Delete own review. |
 | GET | `/api/student/courses/{course}/quizzes` | Eligible enrolled student’s published course and lesson quizzes and exercises; `search` title; sort `id,title,created_at`. |
-| GET | `/api/student/courses/{course}/quizzes/{quiz}` | Questions without correct answers, explanations, or grading fields. |
-| POST | `/api/student/courses/{course}/quizzes/{quiz}/submit` | `{ "answers": [{ "question_id": 1, "value": "A" }] }`; all questions once; score calculated on server. |
+| GET | `/api/student/courses/{course}/quizzes/{quiz}` | Untimed questions exclude answers and grading fields. Timed quizzes show only metadata and `questions_count` until started. |
+| POST | `/api/student/courses/{course}/quizzes/{quiz}/start` | Start or resume a timed quiz. Returns questions, `attempt_id` and `seconds_remaining`. The original start persists across reloads. |
+| POST | `/api/student/courses/{course}/quizzes/{quiz}/submit` | `{ "answers": [{ "question_id": 1, "value": "A" }] }`; include `attempt_id` for timed quizzes. Submit every answer once before the deadline. The server calculates the score. |
 | GET | `/api/student/courses/{course}/quizzes/{quiz}/attempts` | Own attempts; pagination. |
 | GET | `/api/student/placement` | Published placement quiz, exactly 15 questions, without answers, explanations, or grading fields. |
 | POST | `/api/student/placement/submit` | Same `answers` structure, exactly 15 valid answers. One submission per student. Returns the weighted attempt score, `correct_answers_count`, assigned `level`, recommended courses, and `classification_pending: false`. |
@@ -110,7 +119,7 @@ Placement classification counts correct answers separately from the weighted per
 | POST | `/api/instructor/courses` | `title`, `description`, `thumbnail` (image upload), `category_id`, `level_id`; optional `preview_video`. New course is draft. |
 | GET | `/api/instructor/courses/{course}` | Course details. |
 | PUT or PATCH | `/api/instructor/courses/{course}` | Partial metadata edit. Do not send status, published_at or instructor_id. |
-| PATCH | `/api/instructor/courses/{course}/publish` | Publish or republish an owned course. No body. |
+| PATCH | `/api/instructor/courses/{course}/publish` | Publish or republish an owned course with at least one lesson. No body. |
 | PATCH | `/api/instructor/courses/{course}/archive` | Hide from catalog and stop new enrollments. No body. |
 | DELETE | `/api/instructor/courses/{course}` | Delete own course only if it has no enrollments. |
 | POST | `/api/instructor/courses/{course}/lessons` | `title`, `video_url` (YouTube), `duration_seconds`. Optional `description` and next `sort_order`. |
@@ -136,6 +145,8 @@ Every `/api/admin/*` endpoint below requires `auth:sanctum` and the authenticate
 | --- | --- | --- |
 | GET | `/api/admin/dashboard` | Counts for students, instructors, approvals, courses, and enrollments; six-month registration/enrollment charts (including zero months); status and level distributions; five most recent students, instructors, pending applications, and top enrolled courses. Existing `confirmed_revenue` is the sum of stored paid payments, not verified gateway revenue. |
 | GET | `/api/admin/payments` | All subscription payments; `status`, `payment_method`, `date_from`, `date_to`; sort `id,amount,paid_at,created_at`. |
+| GET | `/api/admin/subscription-requests` | Paginated manual requests, oldest first. Review under Admin → Plans. |
+| PATCH | `/api/admin/subscription-requests/{subscription}` | Send `decision` as `activate` or `decline`. Verify eligibility and any external payment separately. Activation grants one billing period and does not create a payment. |
 | GET | `/api/admin/plans` | All plans, including inactive; public plan search/sort parameters. |
 | POST | `/api/admin/plans` | `name`, `billing_cycle`, `price`; optional `description`, `currency`, `is_active`. |
 | PATCH | `/api/admin/plans/{plan}` | Update plan fields. |
@@ -187,7 +198,7 @@ Example account creation:
 
 Example unified user row: `{"id":1,"name":"Student One","email":"student@example.com","status":"active","created_at":"...","role":"student","approval_status":null}`. An instructor may also have `id: 1`; use `role` and `id` together. Example dashboard chart: `{"labels":["2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"],"values":[0,0,1,0,2,3]}`. These values are illustrative; the API calculates real counts.
 
-Only the owner can change a course. Start in draft. Use publish for draft → published and archived → published. Archive removes public visibility and new enrollment without deleting records. Admins can inspect all courses and suspend accounts, with no course write actions. Use the dedicated actions instead of the removed status URLs. An enrollment prevents deletion. Draft lessons and assessments are never student content.
+Only the owner can change a course. Start in draft. Use publish for draft → published and archived → published. Archive removes public visibility and new enrollment without deleting records. Admins can inspect all courses and suspend accounts, with no course write actions. Use the dedicated actions instead of the removed status URLs. An enrollment prevents deletion. A published course or one with enrollments must keep at least one lesson. Adding a lesson reopens completed enrollments without removing earlier lesson progress. Removing an unused lesson recomputes completion. Draft lessons and assessments are never student content.
 
 Published course previews and syllabus metadata stay public. POST /api/student/courses/{course}/enroll requires an active student and an active or trialing subscription with starts_at ≤ now < ends_at. Trial bounds also apply when present. The course level sort_order must not exceed the student level. Published protected content enforces these conditions and enrollment. Archived content requires an existing enrollment and a current subscription. The level check is not reapplied to archives. My Courses uses GET /api/student/enrollments and includes course.status even after expiry. Renewal restores access without creating another enrollment.
 
@@ -196,8 +207,10 @@ The lesson list is /api/courses/{course}/lessons. A full lesson adds /{lesson}. 
 ## Current schema and integration limits
 
 - Courses have no price, premium flag, or direct subscription relation. Enrollment and study require a current platform subscription. Payment initiation, verification, purchase history for courses, and premium content rules need a product decision and likely schema changes. Existing payments belong to subscriptions only; their history can be read by each student and admins. Admin revenue is the sum of paid subscription payments; mixed currencies are not converted.
-- A published 15-question placement quiz and the three named level records must be prepared separately. The backend does not create these academic content records automatically.
+- The default seeder provisions a 15-question placement quiz and the three named levels. Migrations alone do not seed data.
 - There are no course sections, reading material entities, or learning history beyond lesson progress and timestamps.
 - Gemini text conversation uses `GEMINI_API_KEY` and `GEMINI_MODEL` on the backend. No model is assumed. No server audio transport or conversation storage exists; microphone speech transcription and avatar behavior are frontend concerns pending a separate contract.
-- `QuizAttempt` has a `time_limit_minutes` setting but no reliable server-started attempt flow yet, so this release does not enforce time limits. Only two question types have a defined grading contract.
+- Timed course, lesson and exercise quizzes consume an attempt at start. An expired attempt appears in history without a score. The server rejects late and duplicate submissions. Untimed quizzes and the separate placement flow retain their submission contracts.
+- Instructor question generation requires the backend Gemini configuration. The instructor selects a draft exercise and sends lesson text for preview, then separately confirms before adding questions. No questions are published automatically.
+- Watch totals include samples received from the embedded YouTube player. External playback and sessions where the API is blocked are not measured. These estimates are not evidence of course completion.
 - No persistent platform settings model or table exists. No `/api/admin/settings` endpoint is registered, and `.env` and secrets cannot be changed through this API. The smallest future change would be a dedicated key/value settings table with an allowlist of non-secret keys, subject to team approval.
