@@ -1,0 +1,310 @@
+name: Abjad isolated browser QA
+on:
+  push:
+    branches: [qa/runtime-a5cf844]
+    paths: [.github/workflows/abjad-runtime-qa.yml]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: a5cf8442385344df95fc23ebb452238728b860bf
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Prepare isolated Laravel and production React
+        env:
+          XDEBUG_MODE: 'off'
+        run: |
+          set -eu
+          git rev-parse HEAD
+          cd Backend/Abjad
+          cp .env.example .env
+          touch database/qa.sqlite
+          sed -i 's/localhost/127.0.0.1/g;s/APP_DEBUG=true/APP_DEBUG=false/;s|APP_URL=http://127.0.0.1$|APP_URL=http://127.0.0.1:8000|' .env
+          echo "DB_DATABASE=$PWD/database/qa.sqlite" >> .env
+          composer install --prefer-dist --no-progress --no-interaction --quiet
+          php artisan key:generate --quiet
+          php artisan migrate --seed --force --quiet
+          php artisan storage:link
+          cd ../../Frontend/Abjad
+          npm ci --no-audit --no-fund --silent
+          VITE_API_URL=http://127.0.0.1:8000 npm run build > "$RUNNER_TEMP/build.log"
+          npm install --prefix "$RUNNER_TEMP/e2e" --ignore-scripts --no-fund --no-audit --silent playwright-core@1.56.1
+          google-chrome --version
+      - name: Run live browser journeys
+        env:
+          XDEBUG_MODE: 'off'
+        run: |
+          set -eu
+          export QA_PASSWORD="$(openssl rand -hex 18)A1!"
+          echo "::add-mask::$QA_PASSWORD"
+          cd Backend/Abjad
+          php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          if (realpath(config('database.connections.sqlite.database')) !== realpath(database_path('qa.sqlite')) || config('database.default') !== 'sqlite') { throw new RuntimeException('Unexpected database'); }
+          $admin = new App\Models\Admin(['name' => 'QA Admin']);
+          $admin->email = 'qa-admin@example.test';
+          $admin->password = getenv('QA_PASSWORD');
+          $admin->save();
+          $plan = new App\Models\SubscriptionPlan(['name' => 'QA Monthly', 'billing_cycle' => 'monthly']);
+          $plan->price = 10;
+          $plan->save();
+          Illuminate\Support\Facades\Storage::disk('public')->put('qa.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+          App\Models\Category::create(['name'=>'QA Arabic', 'image'=>'qa.png']);
+          PHP
+          php artisan serve --host=127.0.0.1 --port=8000 > "$RUNNER_TEMP/server.log" 2>&1 &
+          backend=$!
+          cd ../../Frontend/Abjad
+          ./node_modules/.bin/vite preview --host 127.0.0.1 --port 5173 --strictPort > "$RUNNER_TEMP/web.log" 2>&1 &
+          web=$!
+          trap 'kill "$backend" "$web" 2>/dev/null || true' EXIT
+          curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:8000/api/categories >/dev/null
+          curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:5173/ >/dev/null
+          cd "$RUNNER_TEMP/e2e"
+          cat > journeys.cjs <<'JS'
+          const {chromium}=require('playwright-core')
+          const assert=require('node:assert/strict')
+          const front='http://127.0.0.1:5173',server='http://127.0.0.1:8000'
+          const creds=r=>({email:'qa-'+r+'@example.test',password:process.env.QA_PASSWORD,role:r})
+          const {log}=console
+          let pass=0,fail=0,appErrors=[],httpErrors=[],seen=new Set()
+          const path=p=>new URL(p.url()).pathname
+          const btn=(p,name)=>p.getByRole('button',{name,exact:true}).first()
+          const confirm=(p,name)=>p.getByRole('dialog').getByRole('button',{name,exact:true}).last().click()
+          const input=(p,k)=>p.locator('[name="'+k+'"]').first()
+          const short=e=>String(e?.message||e).replace(/\s+/g,' ').slice(0,174)
+          const ready=async p=>{await p.waitForLoadState('networkidle',{timeout:4500}).catch(()=>{});await p.waitForTimeout(125)}
+          async function go(p,route){
+           await p.goto(front+route,{waitUntil:'domcontentloaded'})
+           await ready(p)
+          }
+          async function check(name,p,fn){
+           try{await fn();log('OK',name);pass++;return true}
+           catch(e){fail++;log('FAIL',name,path(p),short(e));log('UI',(await p.locator('body').innerText({timeout:1200}).catch(()=>'-')).replace(/\s+/g,' ').slice(-280));return false}
+          }
+          async function call(p,url,method='GET',data,allowed=[200,201,204]){
+           const h={Accept:'application/json',Origin:front,Referer:front+'/'}
+           const client=p.context().request
+           if(method!=='GET'){
+            await client.get(server+'/sanctum/csrf-cookie',{headers:h})
+            const token=(await p.context().cookies(server)).find(c=>c.name==='XSRF-TOKEN')
+            assert.ok(token,'missing csrf cookie');h['X-XSRF-TOKEN']=decodeURIComponent(token.value)
+           }
+           const multipart=data?.multipart
+           const response=await client.fetch(server+'/api/'+url,{method,headers:h,...(multipart?{multipart}:{data})})
+           const json=await response.json().catch(()=>({}))
+           if(!allowed.includes(response.status()))throw new Error(method+' '+url+' HTTP '+response.status()+' '+(json.message||''))
+           return json.data
+          }
+          async function write(p,suffix,action,method='POST'){
+           const response=p.waitForResponse(r=>r.request().method()===method&&new URL(r.url()).pathname.endsWith(suffix),{timeout:6200})
+           const [r]=await Promise.all([response,action()])
+           const b=await r.json().catch(()=>({}))
+           if(!r.ok())throw Error(suffix+' '+r.status()+' '+b.message)
+           return b.data
+          }
+          const submit=p=>p.locator('form button[type=submit]').last().click()
+          async function register(p,r){
+           await go(p,'/register?role='+r)
+           await input(p,'name').fill('QA '+r)
+           await input(p,'email').fill(creds(r).email)
+           await input(p,'password').fill(creds(r).password)
+           await input(p,'password_confirmation').fill(creds(r).password)
+           await write(p,'/register/'+r,()=>submit(p))
+           await p.waitForURL(/\/login(\?|$)/)
+          }
+          async function login(p,r){
+           await go(p,'/login?role='+r)
+           await input(p,'email').fill(creds(r).email)
+           await input(p,'password').fill(creds(r).password)
+           await write(p,'/api/login',()=>submit(p))
+           await ready(p)
+           const account=await call(p,r+'/me')
+           assert.equal(account.email,creds(r).email)
+           log('LOGIN',r,path(p))
+          }
+          async function scan(p,prefix,items){
+           for(const page of items.split(' ')){
+            const route=prefix+page
+            await check('view '+route,p,async()=>{
+             const k=httpErrors.length,q=appErrors.length
+             await go(p,route)
+             assert.equal(path(p),route)
+             const body=(await p.locator('body').innerText()).trim()
+             assert.ok(body.length>10&&!/page not found|something went wrong|cannot read properties|unexpected application error/i.test(body),'empty or failed page')
+             assert.equal(appErrors.length,q)
+             assert.equal(httpErrors.length,k,'unexpected HTTP failure '+httpErrors.slice(k).join(' '))
+            })
+           }
+          }
+          ;(async()=>{
+           const browser=await chromium.launch({channel:'chrome',headless:true})
+           try {
+           async function page(role){
+            const c=await browser.newContext({locale:'en-US',viewport:{width:1440,height:960}})
+            await c.route('**/*',r=>{const u=new URL(r.request().url());return [front,server].includes(u.origin)||['data:','blob:'].includes(u.protocol)?r.continue():r.abort()})
+            const p=await c.newPage();p.setDefaultTimeout(4500);p.setDefaultNavigationTimeout(11000)
+            p.on('pageerror',e=>{appErrors.push(short(e));log('JS_ERROR',role,short(e))})
+            p.on('response',r=>{const u=new URL(r.url())
+             if(u.origin!==server&&u.origin!==front)return
+             if(u.pathname.startsWith('/api/'))seen.add(r.request().method()+' '+u.pathname)
+             if(r.status()>=400){const msg=role+' '+r.status()+' '+u.pathname;log('HTTP',msg);if(![401,404].includes(r.status())||!/(\/me|placement\/result|subscriptions\/current)$/.test(u.pathname))httpErrors.push(msg)}
+            })
+            return p
+           }
+           const s=await page('student'),i=await page('instructor'),a=await page('admin'),g=await page('guest')
+           await check('guest redirected to login',g,async()=>{await go(g,'/student/dashboard');assert.equal(path(g),'/login')})
+           for(const [p,r] of [[s,'student'],[i,'instructor'],[a,'admin']]){
+            if(r!=='admin')await check('UI register '+r,p,()=>register(p,r))
+            await check('UI login + live session '+r,p,()=>login(p,r))
+           }
+           await check('UI instructor application entry',i,async()=>{
+            await go(i,'/instructor/application')
+            const forms=await i.locator('form,input[type=file]').count()
+            log('APPLICATION form controls',forms,(await i.locator('body').innerText()).slice(-190))
+            if(!forms)log('GAP instructor status page has no application form')
+            assert.equal(path(i),'/instructor/application')
+           })
+           await check('API instructor submits CV and certificate',i,async()=>{
+            const upload={name:'evidence.pdf',mimeType:'application/pdf',buffer:await i.pdf()}
+            await call(i,'instructor/application','POST',{multipart:{specialization:'Arabic',experience_years:'4',qualification:'BA',cv:upload,'certificates[0]':upload}})
+            assert.equal((await call(i,'instructor/application')).approval_status,'pending')
+           })
+           const info=await call(i,'instructor/me').catch(()=>({}))
+           const approval='/instructor-applications/'+info.id+'/approve'
+           const approved=await check('UI admin reviews and approves instructor',a,async()=>{
+            await go(a,'/admin/applications')
+            await btn(a,'View Application').click()
+            await btn(a,'Approve').click()
+            await write(a,approval,()=>confirm(a,'Approve'),'PATCH')
+           })
+           if(!approved)await check('API approval if still pending',a,async()=>{if((await call(i,'instructor/application')).approval_status==='pending')await call(a,'admin'+approval,'PATCH',{})})
+           await check('UI instructor dashboard after approval',i,async()=>{await go(i,'/instructor/dashboard');assert.equal(path(i),'/instructor/dashboard');await call(i,'instructor/dashboard')})
+           await check('UI student placement 15 answers, audio and result',s,async()=>{
+            await go(s,'/student/placement')
+            await btn(s,'Start Placement Test').click()
+            let audio=0
+            for(let n=1;n<=15;n++){
+             const opt=s.locator('input[type=radio]').first()
+             await opt.waitFor()
+             const id=await opt.getAttribute('id')
+             if(await s.locator('audio').count()){
+              await s.waitForFunction(()=>document.querySelector('audio')?.readyState>=1,{},{timeout:4200});audio++
+             }
+             await opt.check()
+             if(n<15){await btn(s,'Next').click();await s.locator('[id="'+id+'"]').waitFor({state:'detached'})}
+            }
+            await btn(s,'Submit Test').click()
+            await write(s,'/placement/submit',()=>confirm(s,'Submit Test'))
+            await s.waitForURL('**/placement-test/result')
+            assert.equal(audio,3)
+            await call(s,'student/placement/result')
+           })
+           let plan
+           await check('UI student requests subscription',s,async()=>{
+            await go(s,'/student/plans')
+            plan=await write(s,'/student/subscriptions',()=>btn(s,'Request activation').click())
+            assert.equal(plan.status,'pending')
+           })
+           await check('UI admin activates student plan',a,async()=>{
+            await go(a,'/admin/plans')
+            await btn(a,'Activate plan').click()
+            await write(a,'/subscription-requests/'+plan.id,()=>confirm(a,'Activate plan'),'PATCH')
+           })
+           const image={name:'course.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')}
+           let cid=1,lid=1,qid=2,eid=1
+           const course='QA Arabic Course'
+           const made=await check('UI teacher creates course with thumbnail',i,async()=>{
+            await go(i,'/instructor/courses/create')
+            await input(i,'title').fill(course);await input(i,'description').fill('Live QA lesson sequence')
+            await input(i,'category_id').selectOption('1');await input(i,'level_id').selectOption('1')
+            await i.locator('input[type=file]').first().setInputFiles(image)
+            cid=(await write(i,'/instructor/courses',()=>submit(i))).id;assert.ok(cid)
+           })
+           if(!made)await check('API create course if needed',i,async()=>{
+            const c=(await call(i,'instructor/courses')).data[0]||await call(i,'instructor/courses','POST',{multipart:{title:course,description:'QA Arabic',category_id:'1',level_id:'1',thumbnail:image}})
+            cid=c.id
+           })
+           const base='instructor/courses/'+cid
+           const studentCourse='student/courses/'+cid
+           const lesson={title:'QA Lesson',duration_seconds:120,video_url:'https://youtu.be/abcdefghijk'}
+           const created=await check('UI teacher adds lesson',i,async()=>{
+            await go(i,'/'+base+'/lessons/create')
+            for(const [k,v] of Object.entries(lesson))await input(i,k).fill(String(v))
+            lid=(await write(i,'/'+base+'/lessons',()=>submit(i))).id;assert.ok(lid)
+           })
+           if(!created)await check('API add lesson if needed',i,async()=>{lid=((await call(i,base+'/lessons')).data[0]||await call(i,base+'/lessons','POST',lesson)).id})
+           await check('API teacher creates and publishes timed quiz',i,async()=>{
+            qid=(await call(i,base+'/quizzes','POST',{title:'QA Timed',type:'course',max_attempts:2,time_limit_minutes:3,passing_score:50})).id
+            const path=base+'/quizzes/'+qid
+            await call(i,path+'/questions','POST',{question_text:'Choose A',question_type:'mcq',options:['A','B'],correct_answer:{value:'A'},sort_order:1,points:5})
+            await call(i,path,'PATCH',{status:'published'})
+           })
+           const published=await check('UI teacher publishes course',i,async()=>{
+            await go(i,'/'+base)
+            await btn(i,'Actions').click()
+            await i.getByText('Publish',{exact:true}).first().click()
+            await write(i,'/'+base+'/publish',()=>confirm(i,'Confirm'),'PATCH')
+           })
+           if(!published)await check('API publish if needed',i,async()=>{if((await call(i,base)).status!=='published')await call(i,base+'/publish','PATCH',{})})
+           await check('UI public course listing',g,async()=>{await go(g,'/courses');await g.getByText(course,{exact:true}).first().waitFor()})
+           const enrolled=await check('UI student enrolls',s,async()=>{
+            await go(s,'/courses/'+cid)
+            const en=await write(s,'/'+studentCourse+'/enroll',()=>btn(s,'Enroll in this course').click())
+            eid=en.id;assert.ok(eid)
+           })
+           if(!enrolled)await check('API enroll if needed',s,async()=>{eid=((await call(s,'student/enrollments')).data[0]||await call(s,studentCourse+'/enroll','POST',{})).id})
+           await check('UI course player, complete lesson and persisted progress',s,async()=>{
+            await go(s,'/student/my-courses/'+eid+'/play')
+            await s.locator('iframe').first().waitFor({state:'attached'})
+            await write(s,'/lessons/'+lid+'/complete',()=>btn(s,'Mark as Complete').click())
+            assert.equal((await call(s,'student/enrollments/'+eid)).status,'completed')
+           })
+           await check('UI timed quiz refresh, submit and instructor result',s,async()=>{
+            const route='/'+studentCourse+'/quizzes/'+qid
+            await go(s,route)
+            const start=()=>write(s,route+'/start',()=>btn(s,'Start Quiz').click())
+            const first=await start()
+            await s.locator('input[type=radio][value=A]').check()
+            await s.reload();await ready(s)
+            const again=await start()
+            assert.equal(first.attempt_id,again.attempt_id)
+            assert.ok(again.seconds_remaining<=first.seconds_remaining)
+            await s.locator('input[type=radio][value=A]:checked').waitFor()
+            await btn(s,'Submit Quiz').click()
+            const graded=await write(s,route+'/submit',()=>confirm(s,'Submit Quiz'))
+            assert.equal(Number(graded.score),100)
+            await s.waitForURL('**/results')
+            assert.equal((await call(i,base+'/quizzes/'+qid+'/attempts')).total,1)
+           })
+           await check('UI student submits a course and instructor review',s,async()=>{
+            await go(s,'/student/my-courses/'+eid+'/reviews')
+            for(const n of [0,1])await s.locator('fieldset').nth(n).locator('label').last().click()
+            await s.locator('textarea').first().fill('QA review')
+            await write(s,'/'+studentCourse+'/reviews',()=>btn(s,'Submit Review').click())
+            assert.equal((await call(s,'student/enrollments/'+eid)).own_review.comment,'QA review')
+           })
+           await check('Role-specific session permissions',s,async()=>{
+            for(const [p,target] of [[s,'admin'],[s,'instructor'],[i,'admin'],[a,'student']])await call(p,target+'/me','GET',undefined,[403])
+           })
+           await scan(g,'/',' courses categories instructors about contact faq privacy-policy terms-and-conditions')
+           await scan(s,'/student/','dashboard my-courses explore-courses quizzes profile settings plans payments subscription')
+           await scan(i,'/instructor/','dashboard categories courses courses/'+cid+' courses/'+cid+'/edit courses/'+cid+'/lessons/'+lid+'/edit courses/'+cid+'/lessons/'+lid+'/exercises')
+           await scan(a,'/admin/','dashboard users students instructors applications levels courses enrollments payments plans reports')
+           for(const [p,r] of [[s,'student'],[i,'instructor'],[a,'admin']])await check('API logout '+r,p,async()=>{await call(p,r+'/logout','POST',{});await call(p,r+'/me','GET',undefined,[401])})
+           log('RESULT passed',pass,'failed',fail,'browser API routes',seen.size,'page errors',appErrors.length,'unexpected HTTP errors',httpErrors.length)
+           if(fail||appErrors.length||httpErrors.length)process.exitCode=1
+           }finally{await browser.close()}
+          })().catch(e=>{log('ABORT',short(e));process.exitCode=1})
+          JS
+          node journeys.cjs
