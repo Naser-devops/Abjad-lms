@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
-import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import Pagination from '../../../components/tables/Pagination'
 import CategoryCard from '../components/CategoryCard'
+import GeneralError from '../components/GeneralError'
 import { getCategoryCatalog } from '../publicApi'
 
 function CategoryResults({ page, onPageChange }) {
@@ -34,13 +34,13 @@ function CategoryResults({ page, onPageChange }) {
       <h2 className="mb-4 text-xl" id="category-results">{t('categoryCatalog.listTitle')}</h2>
       {status === 'loading' && <Loader />}
       {status === 'error' && (
-        <div className="grid justify-items-start gap-3">
-          <ErrorMessage>{t('categories.error')}</ErrorMessage>
-          <Button variant="outline" onClick={() => {
+        <GeneralError
+          message={t('categories.error')}
+          onRetry={() => {
             setStatus('loading')
             setRetry(count => count + 1)
-          }}>{t('retry')}</Button>
-        </div>
+          }}
+        />
       )}
       {status === 'success' && result.data.length === 0 && (
         <Card>

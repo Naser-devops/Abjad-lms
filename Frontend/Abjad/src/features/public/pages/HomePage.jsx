@@ -3,13 +3,12 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { AudioLines, BookOpen, ChartNoAxesColumn, Compass } from 'lucide-react'
 import Avatar from '../../../components/common/Avatar'
-import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
-import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import CourseCard from '../components/CourseCard'
 import CategoryCard from '../components/CategoryCard'
+import GeneralError from '../components/GeneralError'
 import HomeHero from '../components/HomeHero'
 import { getPublicCategories } from '../publicApi'
 import { loadHomeCourses } from '../slices/coursesSlice'
@@ -90,10 +89,7 @@ export default function HomePage() {
 
         {(courseStatus === 'idle' || courseStatus === 'loading') && <Loader />}
         {courseStatus === 'error' && (
-          <div className="grid justify-items-start gap-3">
-            <ErrorMessage>{t('courses.error')}</ErrorMessage>
-            <Button variant="outline" onClick={() => dispatch(loadHomeCourses())}>{t('retry')}</Button>
-          </div>
+          <GeneralError message={t('courses.error')} onRetry={() => dispatch(loadHomeCourses())} />
         )}
         {courseStatus === 'success' && shownCourses.length === 0 && (
           <Card><EmptyState title={t('courses.empty')} /></Card>
@@ -110,10 +106,7 @@ export default function HomePage() {
 
         {categoryStatus === 'loading' && <Loader />}
         {categoryStatus === 'error' && (
-          <div className="grid justify-items-start gap-3">
-            <ErrorMessage>{t('categories.error')}</ErrorMessage>
-            <Button variant="outline" onClick={retryCategories}>{t('retry')}</Button>
-          </div>
+          <GeneralError message={t('categories.error')} onRetry={retryCategories} />
         )}
         {categoryStatus === 'success' && categories.length === 0 && (
           <Card><EmptyState title={t('categories.empty')} /></Card>

@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next'
 import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
-import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import Pagination from '../../../components/tables/Pagination'
 import CourseCard from '../components/CourseCard'
 import CourseFilters from '../components/CourseFilters'
+import GeneralError from '../components/GeneralError'
 import { getCourseFilterOptions } from '../publicApi'
 import { loadCourseCatalog } from '../slices/coursesSlice'
 
@@ -96,13 +96,14 @@ export default function CoursesPage() {
         />
         {optionsStatus === 'loading' && <Loader />}
         {optionsStatus === 'error' && (
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <ErrorMessage>{t('catalog.filterError')}</ErrorMessage>
-            <Button variant="outline" onClick={() => {
+          <GeneralError
+            className="mt-4"
+            message={t('catalog.filterError')}
+            onRetry={() => {
               setOptionsStatus('loading')
               setOptionsRetry(version => version + 1)
-            }}>{t('retry')}</Button>
-          </div>
+            }}
+          />
         )}
       </Card>
 
@@ -112,10 +113,7 @@ export default function CoursesPage() {
         </h2>
         {(status === 'idle' || status === 'loading') && <Loader />}
         {status === 'error' && (
-          <div className="grid justify-items-start gap-3">
-            <ErrorMessage>{t('courses.error')}</ErrorMessage>
-            <Button variant="outline" onClick={() => setRequestVersion(version => version + 1)}>{t('retry')}</Button>
-          </div>
+          <GeneralError message={t('courses.error')} onRetry={() => setRequestVersion(version => version + 1)} />
         )}
         {status === 'success' && result.data.length === 0 && (
           <Card>

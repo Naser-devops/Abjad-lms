@@ -203,6 +203,9 @@
     "description": "The link may be incorrect, or the page may have moved. You can return to the Abjad homepage from here.",
     "home": "Back to homepage"
   },
+  "generalError": {
+    "title": "Something went wrong"
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }

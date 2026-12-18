@@ -5,12 +5,11 @@ import { useTranslation } from 'react-i18next'
 import Avatar from '../../../components/common/Avatar'
 import Badge from '../../../components/common/Badge'
 import Breadcrumb from '../../../components/common/Breadcrumb'
-import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
-import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import CourseSection from '../components/CourseSection'
+import GeneralError from '../components/GeneralError'
 import { getCourseDetails, getCourseThumbnail } from '../publicApi'
 
 function CourseDetails({ courseId }) {
@@ -59,13 +58,13 @@ function CourseDetails({ courseId }) {
         </Card>
       )}
       {status === 'error' && (
-        <Card>
-          <ErrorMessage>{t('details.error')}</ErrorMessage>
-          <Button className="mt-3" variant="outline" onClick={() => {
+        <GeneralError
+          message={t('details.error')}
+          onRetry={() => {
             setStatus('loading')
             setRetry(count => count + 1)
-          }}>{t('retry')}</Button>
-        </Card>
+          }}
+        />
       )}
       {status === 'success' && (
         <>
