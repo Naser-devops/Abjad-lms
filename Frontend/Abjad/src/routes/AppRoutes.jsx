@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import HomePage from "../features/public/pages/HomePage";
+import CoursesPage from "../features/public/pages/CoursesPage";
+import HomeFooterLinks from "../features/public/components/HomeFooterLinks";
 
 // Layouts
 import PublicLayout from "../layouts/PublicLayout";
@@ -23,12 +25,13 @@ function AppRoutes() {
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/" }} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses" }} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index
                     element={<HomePage />}
                 />
+                <Route path="courses" element={<CoursesPage />} />
 
             </Route>
 

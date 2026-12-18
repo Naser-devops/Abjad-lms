@@ -1,4 +1,5 @@
-import { ArrowDown } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 export default function HomeHero() {
@@ -14,9 +15,9 @@ export default function HomeHero() {
         </h1>
         <p className="home-hero-description">{t('hero.description')}</p>
         <div className="flex flex-wrap gap-3">
-          <a className="home-hero-link" href="#home-courses">
-            {t('hero.courses')} <ArrowDown size={18} aria-hidden="true" />
-          </a>
+          <Link className="home-hero-link" to="/courses">
+            {t('hero.courses')} <ArrowRight className="rtl:rotate-180" size={18} aria-hidden="true" />
+          </Link>
           <a className="home-hero-link home-hero-link-outline" href="#home-categories">
             {t('hero.categories')}
           </a>

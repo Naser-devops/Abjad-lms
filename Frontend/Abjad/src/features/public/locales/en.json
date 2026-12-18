@@ -26,5 +26,23 @@
     "error": "We couldn’t load the categories."
   },
   "instructors": { "title": "Meet the instructors" },
+  "catalog": {
+    "title": "Browse courses",
+    "description": "Find an Arabic course that matches your level and interests.",
+    "search": "Search courses",
+    "placeholder": "Course title, topic, or instructor",
+    "category": "Category",
+    "allCategories": "All categories",
+    "level": "Level",
+    "allLevels": "All levels",
+    "apply": "Search",
+    "clear": "Clear filters",
+    "allCourses": "All courses",
+    "searchResults": "Search results",
+    "noMatches": "No courses match your search.",
+    "filterError": "We couldn’t load the category and level filters.",
+    "firstPage": "Go to the first page"
+  },
+  "footer": { "links": "Footer links" },
   "retry": "Try again"
 }

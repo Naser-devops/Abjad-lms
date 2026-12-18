@@ -21,3 +21,26 @@ export async function getPublicCategories(signal) {
   })
   return response.data.data.data
 }
+
+export async function getCourseCatalog(params, signal) {
+  const response = await publicApi.get('/courses', { params, signal })
+  return response.data.data
+}
+
+export async function getCourseFilterOptions(path, signal) {
+  const items = []
+  let page = 1
+  let lastPage
+
+  do {
+    const response = await publicApi.get(path, {
+      params: { page, per_page: 100 },
+      signal,
+    })
+    items.push(...response.data.data.data)
+    lastPage = response.data.data.last_page
+    page++
+  } while (page <= lastPage)
+
+  return items
+}

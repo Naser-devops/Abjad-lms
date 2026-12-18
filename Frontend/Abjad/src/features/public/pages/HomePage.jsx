@@ -3,12 +3,12 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { AudioLines, BookOpen, ChartNoAxesColumn, Compass, Layers } from 'lucide-react'
 import Avatar from '../../../components/common/Avatar'
-import Badge from '../../../components/common/Badge'
 import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
+import CourseCard from '../components/CourseCard'
 import HomeHero from '../components/HomeHero'
 import { getPublicCategories } from '../publicApi'
 import { loadHomeCourses } from '../slices/coursesSlice'
@@ -99,17 +99,7 @@ export default function HomePage() {
         )}
         {courseStatus === 'success' && shownCourses.length > 0 && (
           <div className="grid gap-4 md:grid-cols-3">
-            {shownCourses.map(course => (
-              <Card className="home-card" key={course.id}>
-                <div className="mb-4 flex flex-wrap gap-2">
-                  {course.level && <Badge>{course.level.name}</Badge>}
-                  {course.category && <Badge>{course.category.name}</Badge>}
-                </div>
-                <h3 className="text-xl" dir="auto">{course.title}</h3>
-                {course.description && <p className="mt-2 line-clamp-3 text-muted" dir="auto">{course.description}</p>}
-                {course.instructor && <p className="mt-4 text-sm text-muted" dir="auto">{course.instructor.name}</p>}
-              </Card>
-            ))}
+            {shownCourses.map(course => <CourseCard key={course.id} course={course} />)}
           </div>
         )}
       </section>
