@@ -4,6 +4,8 @@ import { configureStore } from "@reduxjs/toolkit";
 import instructorAuthReducer from "../features/auth/instructor/instructorAuthSlice";
 import categoryReducer from "../features/instructor/categories/categorySlice";
 import courseReducer from "../features/instructor/courses/courseSlice";
+import lessonReducer from "../features/instructor/lessons/lessonSlice";
+import exerciseReducer from "../features/instructor/exercises/exerciseSlice";
 import dashboardReducer from "../features/instructor/dashboard/dashboardSlice";
 
 // Public Reducers
@@ -21,6 +23,8 @@ export const store = configureStore({
         categories: categoryReducer,
 
         instructorCourses: courseReducer,
+        instructorLessons: lessonReducer,
+        instructorExercises: exerciseReducer,
 
         courses: coursesReducer,
 

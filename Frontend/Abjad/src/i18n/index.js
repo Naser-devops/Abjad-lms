@@ -10,6 +10,8 @@ import enInstructorAuth from "../locales/en/instructorAuth.json";
 import enCategories from "../locales/en/categories.json";
 import enCourses from "../locales/en/courses.json";
 import enManagement from "../locales/en/management.json";
+import enLessons from "../locales/en/lessons.json";
+import enExercises from "../locales/en/exercises.json";
 import enPublic from "../features/public/locales/en.json";
 
 // Arabic translations
@@ -21,6 +23,8 @@ import arInstructorAuth from "../locales/ar/instructorAuth.json";
 import arCategories from "../locales/ar/categories.json";
 import arCourses from "../locales/ar/courses.json";
 import arManagement from "../locales/ar/management.json";
+import arLessons from "../locales/ar/lessons.json";
+import arExercises from "../locales/ar/exercises.json";
 import arPublic from "../features/public/locales/ar.json";
 
 const root = document.documentElement;
@@ -54,6 +58,8 @@ i18n.use(initReactI18next).init({
             courses: enCourses,
             management: enManagement,
             public: enPublic,
+            lessons: enLessons,
+            exercises: enExercises,
         },
 
         ar: {
@@ -66,6 +72,8 @@ i18n.use(initReactI18next).init({
             courses: arCourses,
             management: arManagement,
             public: arPublic,
+            lessons: arLessons,
+            exercises: arExercises,
         },
 
     },
