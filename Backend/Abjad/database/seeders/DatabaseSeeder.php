@@ -13,7 +13,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(PlacementTestSeeder::class);
+
+        // Keep the demo account out of deployments and allow repeated local setup.
+        if (! app()->environment('local', 'testing')
+            || User::withTrashed()->where('email', 'test@example.com')->exists()) {
+            return;
+        }
 
         User::factory()->create([
             'name' => 'Test User',

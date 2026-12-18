@@ -39,7 +39,49 @@ class QuizController extends Controller
     {
         $this->authorizeQuiz($request, $course, $quiz);
 
-        $questions = $quiz->questions()
+        return $this->quizResponse($quiz);
+    }
+
+    // Serialize starts and submissions with the same quiz lock. Resuming a live
+    // attempt does not grant extra time, including across tabs or page reloads.
+    public function start(Request $request, Course $course, Quiz $quiz)
+    {
+        return DB::transaction(function () use ($request, $course, $quiz) {
+            $locked = Quiz::lockForUpdate()->findOrFail($quiz->id);
+            $this->authorizeQuiz($request, $course, $locked);
+            if (! $locked->time_limit_minutes) {
+                return $this->quizResponse($locked);
+            }
+
+            $studentId = $request->user()->id;
+            $last = $locked->quizAttempts()->where('user_id', $studentId)->latest('attempt_number')->first();
+            if ($last && ! $last->submitted_at && $this->remaining($locked, $last) > 0) {
+                return $this->quizResponse($locked, $last);
+            }
+            $number = ($last?->attempt_number ?? 0) + 1;
+            if ($locked->max_attempts && $number > $locked->max_attempts) {
+                return response()->json(['success' => false, 'message' => 'Attempt limit reached.'], 409);
+            }
+            abort_unless($locked->questions()->exists(), 409, 'Quiz has no questions.');
+            $attempt = new QuizAttempt;
+            $attempt->user_id = $studentId;
+            $attempt->attempt_number = $number;
+            $attempt->started_at = now();
+            $locked->quizAttempts()->save($attempt);
+
+            return $this->quizResponse($locked, $attempt);
+        });
+    }
+
+    private function remaining(Quiz $quiz, QuizAttempt $attempt): int
+    {
+        return max(0, $attempt->started_at->timestamp + (int) $quiz->time_limit_minutes * 60 - now()->timestamp);
+    }
+
+    private function quizResponse(Quiz $quiz, ?QuizAttempt $attempt = null)
+    {
+        // A timed preview exposes only metadata until the student explicitly starts.
+        $questions = $quiz->time_limit_minutes && ! $attempt ? null : $quiz->questions()
             ->select('id', 'quiz_id', 'question_text', 'question_type', 'options', 'image_url', 'audio_url', 'sort_order')
             ->orderBy('sort_order')
             ->get();
@@ -52,13 +94,17 @@ class QuizController extends Controller
             'lesson_id' => $quiz->lesson_id,
             'max_attempts' => $quiz->max_attempts,
             'time_limit_minutes' => $quiz->time_limit_minutes,
-            'questions' => $questions,
+            'questions_count' => $questions?->count() ?? $quiz->questions()->count(),
+            'questions' => $questions ?? [],
+            'attempt_id' => $attempt?->id,
+            'seconds_remaining' => $attempt ? $this->remaining($quiz, $attempt) : null,
         ]]);
     }
 
     public function submit(Request $request, Course $course, Quiz $quiz)
     {
         $data = $request->validate([
+            'attempt_id' => 'sometimes|integer|min:1',
             'answers' => 'required|array',
             'answers.*' => 'array:question_id,value',
             'answers.*.question_id' => 'required|integer|distinct',
@@ -70,11 +116,20 @@ class QuizController extends Controller
             $locked = Quiz::lockForUpdate()->findOrFail($quiz->id);
             $this->authorizeQuiz($request, $course, $locked);
 
-            return $this->grade($locked, $request->user()->id, $data['answers']);
+            $attempt = null;
+            if ($locked->time_limit_minutes) {
+                $attempt = $locked->quizAttempts()->where('user_id', $request->user()->id)
+                    ->whereNull('submitted_at')->whereKey($data['attempt_id'] ?? 0)->first();
+                if (! $attempt || $this->remaining($locked, $attempt) === 0) {
+                    return response()->json(['success' => false, 'message' => 'No active timed attempt.'], 409);
+                }
+            }
+
+            return $this->grade($locked, $request->user()->id, $data['answers'], $attempt);
         });
     }
 
-    private function grade(Quiz $quiz, int $studentId, array $submitted)
+    private function grade(Quiz $quiz, int $studentId, array $submitted, ?QuizAttempt $attempt)
     {
         $questions = $quiz->questions()->orderBy('sort_order')->get();
         if ($questions->isEmpty() || $questions->contains(fn ($q) => ! in_array($q->question_type, ['mcq', 'true_false'], true))) {
@@ -84,20 +139,25 @@ class QuizController extends Controller
         if ($answers->count() !== $questions->count() || $questions->contains(fn ($q) => ! $answers->has($q->id))) {
             return response()->json(['success' => false, 'message' => 'Answer every question exactly once.'], 422);
         }
-        $attemptNumber = $quiz->quizAttempts()->where('user_id', $studentId)->max('attempt_number') + 1;
+        $attemptNumber = $attempt?->attempt_number
+            ?? ($quiz->quizAttempts()->where('user_id', $studentId)->max('attempt_number') + 1);
         if ($quiz->max_attempts && $attemptNumber > $quiz->max_attempts) {
             return response()->json(['success' => false, 'message' => 'Attempt limit reached.'], 409);
         }
         $earned = 0;
         $total = 0;
         foreach ($questions as $question) {
+            $options = $question->question_type === 'true_false' ? ['true', 'false'] : $question->options;
+            if (! is_array($options) || ! in_array($answers[$question->id]['value'], $options, true)) {
+                return response()->json(['success' => false, 'message' => 'Choose a valid option for each question.'], 422);
+            }
             $total += $question->points;
             if ($answers[$question->id]['value'] === ($question->correct_answer['value'] ?? null)) {
                 $earned += $question->points;
             }
         }
         $score = $total > 0 ? round($earned * 100 / $total, 2) : 0;
-        $attempt = new QuizAttempt;
+        $attempt ??= new QuizAttempt;
         $attempt->user_id = $studentId;
         $attempt->quiz_id = $quiz->id;
         $attempt->attempt_number = $attemptNumber;
@@ -117,7 +177,12 @@ class QuizController extends Controller
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:100',
         ]);
-        $query = $quiz->quizAttempts()->where('user_id', $request->user()->id)->orderByDesc('submitted_at');
+        $query = $quiz->quizAttempts()->where('user_id', $request->user()->id)->orderByDesc('attempt_number');
+        if ($quiz->time_limit_minutes) {
+            // Expired attempts count toward the limit but never receive a fabricated score.
+            $query->where(fn ($q) => $q->whereNotNull('submitted_at')
+                ->orWhere('started_at', '<=', now()->subMinutes((int) $quiz->time_limit_minutes)));
+        }
 
         return response()->json(['success' => true, 'data' => $query
             ->paginate($data['per_page'] ?? 10)->withQueryString()]);

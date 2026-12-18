@@ -329,7 +329,10 @@ class InstructorTest extends TestCase
         $this->patchJson($url, ['category_id' => $course->category_id])->assertJsonValidationErrors('category_id');
         $this->patchJson($url, ['title' => 'New title'])->assertJsonPath('data.title', 'New title');
         $this->getJson($base.'?search=New&status=draft&sort_by=title')->assertOk()->assertJsonPath('data.total', 1);
+        $this->patchJson($url.'/publish')->assertStatus(409);
+        $lesson = $course->lessons()->create(['title' => 'First', 'duration_seconds' => 60, 'video_url' => 'https://youtu.be/abcdefghijk', 'sort_order' => 1]);
         $this->patchJson($url.'/publish')->assertJsonPath('data.status', 'published');
+        $this->deleteJson($url.'/lessons/'.$lesson->id)->assertStatus(409);
         $course->users()->attach(User::factory()->create());
         $this->deleteJson($url)->assertStatus(409);
         $this->patchJson($url.'/archive')->assertJsonPath('data.status', 'archived');

@@ -30,7 +30,6 @@ import arLessons from "../locales/ar/lessons.json";
 import arExercises from "../locales/ar/exercises.json";
 import arPublic from "../features/public/locales/ar.json";
 import arAuth from "../features/auth/locales/ar.json";
-import arPlacement from "../features/student/placement/locales/ar.json";
 
 const root = document.documentElement;
 
@@ -83,7 +82,6 @@ i18n.use(initReactI18next).init({
             lessons: arLessons,
             exercises: arExercises,
             auth: arAuth,
-            placement: arPlacement,
         },
 
     },

@@ -174,7 +174,7 @@ function InstructorsPage() {
         key, label: t(`instructors.fields.${key}`), render: (_, row) => fieldValue(row, key) ?? '—',
     })).concat([
         { key: 'status', label: t('users.status'), render: value => t(`users.statuses.${value}`, { defaultValue: value }) },
-        { key: 'approval_status', label: t('instructors.approval'), render: (_, row) => t('status.approved', { defaultValue: row.application?.approval_status }) },
+        { key: 'approval_status', label: t('instructors.approval'), render: (_, row) => t('common:approved', { defaultValue: row.application?.approval_status }) },
     ])
 
     const actions = row => <div className="flex items-center gap-3">

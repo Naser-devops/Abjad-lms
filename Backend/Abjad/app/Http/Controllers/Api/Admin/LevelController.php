@@ -32,7 +32,9 @@ class LevelController extends Controller
         if (in_array($level->name, ['Beginner', 'Intermediate', 'Advanced'], true)) {
             return response()->json(['success' => false, 'message' => 'Placement levels cannot be deleted.'], 409);
         }
-        if ($level->users()->exists() || $level->courses()->exists() || $level->quizzes()->exists()) {
+        if ($level->users()->withTrashed()->exists()
+            || $level->courses()->withTrashed()->exists()
+            || $level->quizzes()->exists()) {
             return response()->json(['success' => false, 'message' => 'Level is in use.'], 409);
         }
         $level->delete();

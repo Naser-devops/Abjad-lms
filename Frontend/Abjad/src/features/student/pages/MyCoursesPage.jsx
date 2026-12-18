@@ -164,7 +164,8 @@ export default function MyCoursesPage({ browsePath }) {
       <div className="grid gap-4 sm:grid-cols-2 wide:grid-cols-3">
         {enrollments.map(function (enrollment) {
           const course = enrollment.course
-          const completed = enrollment.status === 'completed'
+          const completed = enrollment.status === 'completed' && Number(course.lessons_count) > 0 &&
+            Number(enrollment.completed_lessons_count) === Number(course.lessons_count)
           let actionLabel = t('continueLearning')
 
           if (completed) {

@@ -234,6 +234,7 @@ function CourseContent({ enrollmentId, coursesPath }) {
             <LessonVideo
               key={currentLesson.id}
               courseId={course.id}
+              enrollmentId={enrollmentId}
               lesson={currentLesson}
             >
               {lessonDone ? (

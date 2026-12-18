@@ -12,9 +12,15 @@ export async function getQuiz(courseId, quizId) {
   return response.data.data
 }
 
-export async function submitQuiz(courseId, quizId, answers) {
+export async function startQuiz(courseId, quizId) {
   await getCsrfCookie()
-  const response = await api.post('/api/student/courses/' + courseId + '/quizzes/' + quizId + '/submit', { answers: answers })
+  const response = await api.post('/api/student/courses/' + courseId + '/quizzes/' + quizId + '/start')
+  return response.data.data
+}
+
+export async function submitQuiz(courseId, quizId, answers, attemptId) {
+  await getCsrfCookie()
+  const response = await api.post('/api/student/courses/' + courseId + '/quizzes/' + quizId + '/submit', { answers, attempt_id: attemptId ?? undefined })
   return response.data.data
 }
 

@@ -122,7 +122,9 @@ class ApiTest extends TestCase
         $question = $this->question($quiz, 1);
 
         $this->subscribe($student);
-        $this->actingAs($student, 'student')->postJson('/api/student/courses/'.$course->id.'/enroll')->assertCreated();
+        $this->actingAs($student, 'student')->postJson('/api/student/courses/'.$course->id.'/enroll')->assertUnprocessable();
+        $this->addLesson($course);
+        $this->postJson('/api/student/courses/'.$course->id.'/enroll')->assertCreated();
         $question->explanation = 'Hidden explanation';
         $question->save();
         $this->getJson('/api/student/courses/'.$course->id.'/quizzes/'.$quiz->id)->assertOk()
@@ -221,6 +223,144 @@ class ApiTest extends TestCase
         $this->actingAs($admin, 'admin')->getJson('/api/categories/'.$category->id)->assertOk();
     }
 
+    private function addLesson(Course $course)
+    {
+        return $course->lessons()->create([
+            'title' => 'First', 'video_url' => 'https://youtu.be/abcdefghijk',
+            'duration_seconds' => 120, 'sort_order' => 1,
+        ]);
+    }
+
+    private function studyFixture(): array
+    {
+        $student = User::factory()->create()->fresh();
+        $owner = $this->instructor('lessons@example.com');
+        $category = Category::create(['name' => 'Arabic', 'image' => 'image.jpg']);
+        $course = $this->course($owner, $category, $student->level, 'Writing', 'published');
+        $lesson = $this->addLesson($course);
+        $this->subscribe($student);
+        $id = $this->actingAs($student, 'student')
+            ->postJson('/api/student/courses/'.$course->id.'/enroll')->assertCreated()->json('data.id');
+
+        return [$student, $owner, $course, $lesson, $id];
+    }
+
+    public function test_timed_quiz_requires_start_and_resumes_without_resetting_time(): void
+    {
+        [$student, $owner, $course] = $this->studyFixture();
+        $quiz = new Quiz(['title' => 'Timed']);
+        $quiz->type = 'course';
+        $quiz->course_id = $course->id;
+        $quiz->status = 'published';
+        $quiz->time_limit_minutes = 1;
+        $quiz->max_attempts = 2;
+        $quiz->save();
+        $question = $this->question($quiz, 1);
+        $url = '/api/student/courses/'.$course->id.'/quizzes/'.$quiz->id;
+        $body = ['answers' => [['question_id' => $question->id, 'value' => 'A']]];
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data.questions')->assertJsonPath('data.questions_count', 1);
+        $this->postJson($url.'/submit', $body)->assertStatus(409);
+        $this->freezeTime();
+        $first = $this->postJson($url.'/start')->assertOk()->assertJsonCount(1, 'data.questions')
+            ->assertDontSee('correct_answer')->assertJsonPath('data.seconds_remaining', 60)->json('data.attempt_id');
+        $this->travel(25)->seconds();
+        $this->postJson($url.'/start')->assertJsonPath('data.attempt_id', $first)->assertJsonPath('data.seconds_remaining', 35);
+        $this->getJson($url.'/attempts')->assertJsonPath('data.total', 0);
+        $this->travel(35)->seconds();
+        $this->postJson($url.'/submit', $body + ['attempt_id' => $first])->assertStatus(409);
+        $second = $this->postJson($url.'/start')->assertOk()->json('data.attempt_id');
+        $this->assertNotSame($first, $second);
+        $this->postJson($url.'/submit', [
+            'attempt_id' => $second,
+            'answers' => [['question_id' => $question->id, 'value' => 'not an option']],
+        ])->assertUnprocessable();
+        $this->assertDatabaseHas('quiz_attempts', ['id' => $second, 'submitted_at' => null]);
+        $this->postJson($url.'/submit', $body + ['attempt_id' => $second])->assertCreated()->assertJsonPath('data.score', '100.00');
+        $this->postJson($url.'/submit', $body + ['attempt_id' => $second])->assertStatus(409);
+        $this->postJson($url.'/start')->assertStatus(409);
+        $this->assertDatabaseHas('quiz_attempts', ['id' => $first, 'user_id' => $student->id, 'score' => null]);
+        $this->assertDatabaseCount('quiz_attempts', 2);
+        $this->travelBack();
+
+        Auth::forgetGuards();
+        $results = '/api/instructor/courses/'.$course->id.'/quizzes/'.$quiz->id.'/attempts';
+        $this->actingAs($owner, 'instructor')->getJson($results)->assertOk()->assertJsonPath('data.total', 1);
+        $this->getJson($results.'/'.$first)->assertNotFound();
+        $this->getJson($results.'/'.$second)->assertOk()->assertJsonPath('data.id', $second);
+    }
+
+    public function test_lesson_updates_keep_progress_and_return_only_the_students_own_review(): void
+    {
+        [$student, $owner, $course, $lesson, $id] = $this->studyFixture();
+        $base = '/api/student/enrollments/'.$id;
+        $progress = $base.'/lessons/'.$lesson->id;
+        $this->getJson($base)->assertJsonPath('data.own_review', null);
+        $this->postJson('/api/student/courses/'.$course->id.'/reviews', ['course_rating' => 5, 'instructor_rating' => 4])->assertCreated();
+        $this->postJson('/api/student/courses/'.$course->id.'/reviews', ['course_rating' => 1, 'instructor_rating' => 1])->assertStatus(409);
+        $this->assertDatabaseCount('reviews', 1);
+        $this->getJson($base)->assertJsonPath('data.own_review.user_id', $student->id);
+        $this->postJson($progress.'/watch', ['seconds' => 31])->assertUnprocessable();
+        $this->postJson($progress.'/watch', ['seconds' => 15])->assertNoContent();
+        $this->assertDatabaseHas('progress', ['enrollment_id' => $id, 'watched_seconds' => 15, 'is_completed' => false]);
+        $this->postJson($progress.'/complete')->assertJsonPath('data.status', 'completed');
+        $this->getJson('/api/student/enrollments')->assertJsonPath('data.data.0.course.lessons_count', 1);
+        Auth::forgetGuards();
+        $url = '/api/instructor/courses/'.$course->id.'/lessons';
+        $next = $this->actingAs($owner, 'instructor')->postJson($url, [
+            'title' => 'Second', 'duration_seconds' => 60, 'video_url' => 'https://youtu.be/abcdefghijk',
+        ])->assertCreated()->json('data.id');
+        $this->assertDatabaseHas('enrollments', ['id' => $id, 'status' => 'active', 'completed_at' => null]);
+        $this->assertDatabaseHas('progress', ['enrollment_id' => $id, 'watched_seconds' => 15, 'is_completed' => true]);
+        $this->deleteJson($url.'/'.$next)->assertNoContent();
+        $this->assertDatabaseHas('enrollments', ['id' => $id, 'status' => 'completed']);
+    }
+
+    public function test_subscription_activation_needs_admin_review_and_never_fabricates_payment(): void
+    {
+        $student = User::factory()->create()->fresh();
+        $plan = new SubscriptionPlan(['name' => 'Monthly', 'billing_cycle' => 'monthly']);
+        $plan->price = 10;
+        $plan->save();
+        $post = '/api/student/subscriptions';
+        $id = $this->actingAs($student, 'student')->postJson($post, ['plan_id' => $plan->id, 'status' => 'active'])
+            ->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
+        $this->postJson($post, ['plan_id' => $plan->id])->assertStatus(409);
+        $queue = '/api/admin/subscription-requests';
+        $decision = ['decision' => 'activate'];
+        $this->patchJson($queue.'/'.$id, $decision)->assertForbidden();
+        $admin = new Admin(['name' => 'Admin']);
+        $admin->email = 'admin@example.com';
+        $admin->password = 'password123';
+        $admin->save();
+        Auth::forgetGuards();
+        $this->actingAs($admin, 'admin')->getJson($queue)->assertJsonPath('data.total', 1);
+        $this->patchJson($queue.'/'.$id, $decision)->assertOk()->assertJsonPath('data.status', 'active');
+        $this->patchJson($queue.'/'.$id, $decision)->assertStatus(409);
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseHas('subscriptions', ['user_id' => $student->id, 'status' => 'active', 'auto_renew' => false]);
+    }
+
+    public function test_setup_can_run_twice_and_preserves_placement_content(): void
+    {
+        $this->seed();
+        $id = Quiz::where('type', 'placement')->sole()->id;
+        $this->seed();
+        $this->assertSame($id, Quiz::where('type', 'placement')->sole()->id);
+        $this->assertDatabaseCount('levels', 3);
+        $this->assertDatabaseCount('questions', 15);
+    }
+
+    public function test_custom_level_with_soft_deleted_students_is_still_in_use(): void
+    {
+        $level = Level::create(['name' => 'Custom', 'sort_order' => 4]);
+        User::factory()->create(['level_id' => $level->id])->delete();
+        $admin = new Admin(['name' => 'Admin']);
+        $admin->email = 'levels@example.com';
+        $admin->password = 'password123';
+        $admin->save();
+        $this->actingAs($admin, 'admin')->deleteJson('/api/admin/levels/'.$level->id)->assertStatus(409);
+    }
+
     private function question(Quiz $quiz, int $sortOrder): Question
     {
         $question = new Question(['question_text' => 'Choose A', 'question_type' => 'mcq', 'options' => ['A', 'B'], 'sort_order' => $sortOrder]);
@@ -281,6 +421,8 @@ class ApiTest extends TestCase
         $owner = $this->instructor('teacher@example.test');
         $course = $this->course($owner, $category, $advanced, 'Grammar', 'published');
         $easy = $this->course($owner, $category, $beginner, 'Basics', 'published');
+        $this->addLesson($course);
+        $this->addLesson($easy);
         $url = '/api/student/courses/'.$course->id.'/enroll';
         $this->getJson('/api/courses/'.$course->id)->assertOk();
         $student = User::factory()->create(['level_id' => $beginner->id])->refresh();

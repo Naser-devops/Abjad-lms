@@ -75,10 +75,12 @@ Route::group([], function () {
         Route::get('placement/result', [PlacementController::class, 'result']);
         Route::get('enrollments', [EnrollmentController::class, 'index']);
         Route::get('subscriptions', [StudentBillingController::class, 'subscriptions']);
+        Route::post('subscriptions', [StudentBillingController::class, 'requestPlan'])->middleware('throttle:6,1');
         Route::get('payments', [StudentBillingController::class, 'payments']);
         Route::get('enrollments/{enrollment}', [EnrollmentController::class, 'show']);
         Route::post('courses/{course}/enroll', [EnrollmentController::class, 'store']);
         Route::post('enrollments/{enrollment}/lessons/{lesson}/complete', [EnrollmentController::class, 'completeLesson']);
+        Route::post('enrollments/{enrollment}/lessons/{lesson}/watch', [EnrollmentController::class, 'watch'])->middleware('throttle:20,1');
         Route::post('courses/{course}/reviews', [StudentReviewController::class, 'store']);
         Route::patch('reviews/{review}', [StudentReviewController::class, 'update']);
         Route::delete('reviews/{review}', [StudentReviewController::class, 'destroy']);
@@ -273,6 +275,7 @@ Route::group([], function () {
     Route::middleware(['auth:sanctum', 'role:student', 'account.active'])->prefix('student')->group(function () {
         Route::get('courses/{course}/quizzes', [StudentQuizController::class, 'index']);
         Route::get('courses/{course}/quizzes/{quiz}', [StudentQuizController::class, 'show']);
+        Route::post('courses/{course}/quizzes/{quiz}/start', [StudentQuizController::class, 'start']);
         Route::post('courses/{course}/quizzes/{quiz}/submit', [StudentQuizController::class, 'submit']);
         Route::get('courses/{course}/quizzes/{quiz}/attempts', [StudentQuizController::class, 'attempts']);
     });
@@ -283,6 +286,8 @@ Route::group([], function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('dashboard', [AdminDashboardController::class, 'admin']);
         Route::get('plans', [AdminPlanController::class, 'plans']);
+        Route::get('subscription-requests', [StudentBillingController::class, 'pending']);
+        Route::patch('subscription-requests/{subscription}', [StudentBillingController::class, 'review']);
         Route::post('plans', [AdminPlanController::class, 'storePlan']);
         Route::patch('plans/{plan}', [AdminPlanController::class, 'updatePlan']);
         Route::delete('plans/{plan}', [AdminPlanController::class, 'deletePlan']);

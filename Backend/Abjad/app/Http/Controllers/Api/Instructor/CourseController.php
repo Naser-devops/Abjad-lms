@@ -81,14 +81,17 @@ class CourseController extends Controller
 
     public function publish(Course $course)
     {
-        // Publishing and republishing use the same checks and never replace the course.
-        if ($course->status !== 'published') {
-            $course->status = 'published';
-            $course->published_at = now();
-            $course->save();
-        }
+        return DB::transaction(function () use ($course) {
+            $locked = Course::lockForUpdate()->findOrFail($course->id);
+            abort_unless($locked->lessons()->exists(), 409, 'Add a lesson before publishing.');
+            if ($locked->status !== 'published') {
+                $locked->status = 'published';
+                $locked->published_at = now();
+                $locked->save();
+            }
 
-        return ['success' => true, 'data' => $course];
+            return ['success' => true, 'data' => $locked];
+        });
     }
 
     public function destroy(Course $course)
