@@ -51,6 +51,7 @@ export default function AuthActions({ studentPath }) {
     <div className="flex flex-wrap items-center gap-2">
       <span className="max-w-36 truncate text-sm text-muted" dir="auto">{account.name}</span>
       {role === 'student' && studentPath && <Link className={linkStyle} to={studentPath}>{t('navigation:placement')}</Link>}
+      {role === 'admin' && <Link className={linkStyle} to="/admin/dashboard">{t('navigation:dashboard')}</Link>}
       {role === 'instructor' && <Link className={linkStyle} to="/instructor">{t('navigation:dashboard')}</Link>}
       <Button size="sm" variant="outline" onClick={handleSignOut} loading={busy}>{t('logout')}</Button>
       {failed && <ErrorMessage>{t('logoutError')}</ErrorMessage>}

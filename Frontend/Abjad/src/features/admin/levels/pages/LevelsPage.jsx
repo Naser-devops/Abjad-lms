@@ -12,6 +12,8 @@ import DataTable from '../../../../components/tables/DataTable'
 import Pagination from '../../../../components/tables/Pagination'
 import api from '../../../../api/axios'
 
+const placementLevels = ['Beginner', 'Intermediate', 'Advanced']
+
 function LevelsPage() {
     const { t } = useTranslation('adminDashboard')
     const [search, setSearch] = useState('')
@@ -65,7 +67,7 @@ function LevelsPage() {
     }
 
     function openDialog(mode, level) {
-        setDialog({ mode, id: level?.id })
+        setDialog({ mode, id: level?.id, fixedName: placementLevels.includes(level?.name) })
         setForm({ name: level?.name ?? '', sort_order: level?.sort_order ?? '' })
         setFieldErrors({})
         setDialogError('')
@@ -125,7 +127,7 @@ function LevelsPage() {
     ]
     const actions = level => <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" aria-label={t('levels.edit')} onClick={() => openDialog('edit', level)} startIcon={<Pencil size={18} />} />
-        <Button variant="ghost" size="icon" aria-label={t('levels.delete')} onClick={() => openDialog('delete', level)} startIcon={<Trash2 size={18} />} />
+        <Button variant="ghost" size="icon" aria-label={t('levels.delete')} disabled={placementLevels.includes(level.name)} onClick={() => openDialog('delete', level)} startIcon={<Trash2 size={18} />} />
     </div>
 
     return <div className="space-y-6">
@@ -141,7 +143,8 @@ function LevelsPage() {
         <Modal open={dialog?.mode === 'create' || dialog?.mode === 'edit'} onClose={closeDialog}
             title={t(`levels.${dialog?.mode === 'edit' ? 'edit' : 'create'}`)}>
             <form noValidate onSubmit={saveLevel} className="space-y-4">
-                <Input label={t('users.name')} required maxLength={100} value={form.name} disabled={busy}
+                <Input label={t('users.name')} required maxLength={100} value={form.name} disabled={busy || dialog?.fixedName}
+                    hint={dialog?.fixedName ? t('levels.fixedName') : undefined}
                     error={fieldErrors.name} onChange={event => setForm({ ...form, name: event.target.value })} />
                 <Input label={t('levels.order')} required type="number" min={0} step={1} value={form.sort_order} disabled={busy}
                     error={fieldErrors.sort_order} onChange={event => setForm({ ...form, sort_order: event.target.value })} />

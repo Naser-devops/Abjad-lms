@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit'
 import coursesReducer from '../features/public/slices/coursesSlice'
+import { registerAdminSessionExpiry } from '../features/admin/login/adminSessionExpiry'
 import authReducer from '../features/auth/authSlice'
 import { registerStudentSessionExpiry } from '../features/auth/studentSessionExpiry'
 import instructorAuthReducer from '../features/auth/instructor/instructorAuthSlice'
@@ -19,3 +20,4 @@ export const store = configureStore({
 })
 
 registerStudentSessionExpiry(store)
+registerAdminSessionExpiry(store)

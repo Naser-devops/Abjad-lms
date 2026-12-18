@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Instructor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class InstructorApplicationController extends Controller
 {
@@ -42,6 +43,30 @@ class InstructorApplicationController extends Controller
     public function show(Instructor $instructor)
     {
         return response()->json(['success' => true, 'data' => $instructor->application()->firstOrFail()->makeVisible(['cv', 'certificates'])]);
+    }
+
+    public function downloadDocument(Instructor $instructor, string $document, ?string $index = null)
+    {
+        $application = $instructor->application()->firstOrFail();
+        $path = match ($document) {
+            'cv' => $index === null ? $application->cv : null,
+            'certificates' => $index !== null ? ($application->certificates[$index] ?? null) : null,
+            default => null,
+        };
+
+        // Only the private files uploaded with this instructor's application are valid.
+        $folder = "instructor/{$instructor->id}/{$document}/";
+        abort_unless(is_string($path) && str_starts_with($path, $folder), 404);
+        $file = substr($path, strlen($folder));
+        abort_unless(preg_match('/^[a-zA-Z0-9]+\.(pdf|jpg|jpeg|png)$/D', $file), 404);
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($path), 404);
+
+        $name = $document === 'cv' ? 'cv' : 'certificate-'.((int) $index + 1);
+        return response()->download($disk->path($path), $name.'.'.pathinfo($file, PATHINFO_EXTENSION), [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function approve(Instructor $instructor)

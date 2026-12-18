@@ -301,6 +301,8 @@ Route::group([], function () {
         Route::post('instructors/{instructor}/review', [InstructorApplicationController::class, 'reviewInstructor']);
         Route::get('instructor-applications', [InstructorApplicationController::class, 'index']);
         Route::get('instructor-applications/{instructor}', [InstructorApplicationController::class, 'show']);
+        Route::get('instructor-applications/{instructor}/documents/{document}/{index?}', [InstructorApplicationController::class, 'downloadDocument'])
+            ->whereIn('document', ['cv', 'certificates'])->whereNumber('index');
         Route::patch('instructor-applications/{instructor}/approve', [InstructorApplicationController::class, 'approve']);
         Route::patch('instructor-applications/{instructor}/reject', [InstructorApplicationController::class, 'reject']);
         // Admin Dashboard - Courses Overview (read only)
