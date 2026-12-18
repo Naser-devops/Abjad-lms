@@ -101,6 +101,39 @@
     "courseHelpTitle": "Looking for a course?",
     "courseHelp": "Browse by level or category and check the course outline before you choose."
   },
+  "faq": {
+    "title": "Frequently asked questions",
+    "link": "FAQ",
+    "intro": "Find answers to common questions about getting started and learning Arabic with Abjad.",
+    "helpTitle": "Still have a question?",
+    "helpDescription": "Visit our contact page for information about getting in touch.",
+    "questions": {
+      "audience": {
+        "question": "Who is Abjad for?",
+        "answer": "Abjad is for people learning Arabic as an additional language. You can look for beginner courses or choose a level that builds on what you already know."
+      },
+      "start": {
+        "question": "How do I find a course?",
+        "answer": "Open Browse courses to search by course title, topic, or instructor name. You can also filter courses by level or category."
+      },
+      "choice": {
+        "question": "What’s the difference between a level and a category?",
+        "answer": "The level indicates how much Arabic you’re expected to know. The category tells you what the course focuses on."
+      },
+      "outline": {
+        "question": "What can I see before enrolling?",
+        "answer": "You can browse published courses and view their descriptions, instructors, lesson outlines, and any available student reviews."
+      },
+      "language": {
+        "question": "How do I change the interface language or theme?",
+        "answer": "Use the language switch in the header to choose Arabic or English. The sun or moon button switches between light and dark mode."
+      },
+      "progress": {
+        "question": "Where can I see my course progress?",
+        "answer": "Your completed lessons are tracked in your student account for courses you’re enrolled in."
+      }
+    }
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }
