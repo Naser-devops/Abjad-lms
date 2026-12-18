@@ -63,7 +63,7 @@ class InstructorApplicationController extends Controller
         abort_unless($disk->exists($path), 404);
 
         $name = $document === 'cv' ? 'cv' : 'certificate-'.((int) $index + 1);
-        return $disk->download($path, $name.'.'.pathinfo($file, PATHINFO_EXTENSION), [
+        return response()->download($disk->path($path), $name.'.'.pathinfo($file, PATHINFO_EXTENSION), [
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
