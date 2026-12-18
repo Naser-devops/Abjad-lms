@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "../features/public/pages/HomePage";
 import CoursesPage from "../features/public/pages/CoursesPage";
 import CourseDetailsPage from "../features/public/pages/CourseDetailsPage";
@@ -13,27 +13,38 @@ import NotFoundPage from "../features/public/pages/NotFoundPage";
 import AccessDeniedPage from "../features/public/pages/AccessDeniedPage";
 import MaintenancePage from "../features/public/pages/MaintenancePage";
 import HomeFooterLinks from "../features/public/components/HomeFooterLinks";
+import SessionExpiredPage from "../features/auth/pages/SessionExpiredPage";
+import AuthActions from "../features/auth/components/AuthActions";
+import SessionLoader from "../features/auth/components/SessionLoader";
 
 // Layouts
 import PublicLayout from "../layouts/PublicLayout";
+import AuthLayout from "../layouts/AuthLayout";
+import StudentLayout from "../layouts/StudentLayout";
+import GuestRoute from "./GuestRoute";
+import ProtectedRoute from "./ProtectedRoute";
 
 // Shared Components
 import Loader from "../components/feedback/Loader";
 
-// Instructor Routes
-import InstructorRoutes from "./InstructorRoutes";
+const AdminLoginPage = lazy(() => import("../features/admin/login/pages/AdminLoginPage"));
+const AdminRoutes = lazy(() => import("./AdminRoutes"));
 
-// Student pages
-import StudentLayout from "../layouts/StudentLayout";
-import StudentDashboardPage from "../features/student/pages/StudentDashboardPage";
-import ExploreCoursesPage from "../features/student/pages/ExploreCoursesPage";
-import MyCoursesPage from "../features/student/pages/MyCoursesPage";
-import CoursePlayerPage from "../features/student/pages/CoursePlayerPage";
+const AccountPage = lazy(() => import("../features/auth/pages/AccountPage"));
+const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
+const PlacementPage = lazy(() => import("../features/student/placement/PlacementPage"));
+const InstructorsPage = lazy(() => import("../features/public/pages/InstructorsPage"));
+const InstructorProfilePage = lazy(() => import("../features/public/pages/InstructorProfilePage"));
+const StudentDashboardPage = lazy(() => import("../features/student/pages/StudentDashboardPage"));
+const ExploreCoursesPage = lazy(() => import("../features/student/pages/ExploreCoursesPage"));
+const MyCoursesPage = lazy(() => import("../features/student/pages/MyCoursesPage"));
+const CoursePlayerPage = lazy(() => import("../features/student/pages/CoursePlayerPage"));
 
-const studentLinks = {
+const studentDestinations = {
     dashboard: "/student/dashboard",
     browse: "/student/explore-courses",
     courses: "/student/my-courses",
+    placement: "/student/placement",
 };
 
 // Design preview is available only in development
@@ -42,13 +53,14 @@ const Preview = import.meta.env.DEV
     : null;
 
 function AppRoutes() {
-
-
     return (
+        <>
+        <SessionLoader />
+        <Suspense fallback={<Loader />}>
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories" }} footer={<HomeFooterLinks />} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index
@@ -57,6 +69,8 @@ function AppRoutes() {
                 <Route path="courses" element={<CoursesPage />} />
                 <Route path="courses/:courseId" element={<CourseDetailsPage />} />
                 <Route path="categories" element={<CategoriesPage />} />
+                <Route path="instructors" element={<InstructorsPage />} />
+                <Route path="instructors/:instructorId" element={<InstructorProfilePage />} />
                 <Route path="about" element={<AboutPage />} />
                 <Route path="contact" element={<ContactPage />} />
                 <Route path="faq" element={<FaqPage />} />
@@ -64,38 +78,35 @@ function AppRoutes() {
                 <Route path="terms-and-conditions" element={<TermsPage />} />
                 <Route path="access-denied" element={<AccessDeniedPage />} />
                 <Route path="maintenance" element={<MaintenancePage />} />
+                <Route path="session-expired" element={<SessionExpiredPage />} />
                 <Route path="*" element={<NotFoundPage />} />
 
             </Route>
 
-            {/* Student Routes */}
-            <Route element={<StudentLayout destinations={studentLinks} />}>
-                <Route
-                    path={studentLinks.dashboard}
-                    element={<StudentDashboardPage />}
-                />
-                <Route
-                    path={studentLinks.browse}
-                    element={<ExploreCoursesPage />}
-                />
-                <Route
-                    path={studentLinks.courses}
-                    element={<MyCoursesPage browsePath={studentLinks.browse} />}
-                />
-                <Route
-                    path={studentLinks.courses + "/:enrollmentId/play"}
-                    element={<CoursePlayerPage coursesPath={studentLinks.courses} />}
-                />
+            <Route element={<AuthLayout />}>
+                <Route element={<GuestRoute />}>
+                    <Route path="/admin/login" element={<AdminLoginPage />} />
+                    <Route path="login" element={<AccountPage key="login" />} />
+                    <Route path="register" element={<AccountPage key="register" registration />} />
+                </Route>
             </Route>
 
-            {/* Temporary instructor UI during development */}
-            <Route
+            <Route path="/instructor/*" element={<InstructorRoutes />} />
 
-                path="/instructor/*"
+            <Route element={<ProtectedRoute role="student" />}>
+                <Route path="student" element={<StudentLayout destinations={studentDestinations} account={<AuthActions />} />}>
+                    <Route index element={<Navigate to="placement" replace />} />
+                    <Route path="placement" element={<div lang="ar" dir="rtl"><PlacementPage /></div>} />
+                    <Route path="dashboard" element={<StudentDashboardPage />} />
+                    <Route path="explore-courses" element={<ExploreCoursesPage />} />
+                    <Route path="my-courses" element={<MyCoursesPage browsePath={studentDestinations.browse} />} />
+                    <Route path="my-courses/:enrollmentId/play" element={<CoursePlayerPage coursesPath={studentDestinations.courses} />} />
+                </Route>
+            </Route>
 
-                element={<InstructorRoutes />}
-
-            />
+            <Route element={<ProtectedRoute role="admin" />}>
+                <Route path="/admin/*" element={<AdminRoutes />} />
+            </Route>
 
             {/* Design System Preview */}
             {Preview && (
@@ -110,6 +121,8 @@ function AppRoutes() {
             )}
 
         </Routes>
+        </Suspense>
+        </>
     );
 }
 

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { AudioLines, BookOpen, ChartNoAxesColumn, Compass } from 'lucide-react'
-import Avatar from '../../../components/common/Avatar'
 import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
 import Loader from '../../../components/feedback/Loader'
@@ -10,6 +9,8 @@ import CourseCard from '../components/CourseCard'
 import CategoryCard from '../components/CategoryCard'
 import GeneralError from '../components/GeneralError'
 import HomeHero from '../components/HomeHero'
+import HomeInstructors from '../components/HomeInstructors'
+import LearningFeatures from '../components/LearningFeatures'
 import { getPublicCategories } from '../publicApi'
 import { loadHomeCourses } from '../slices/coursesSlice'
 import './home.css'
@@ -51,14 +52,6 @@ export default function HomePage() {
   const publishedCourses = courses.filter(course => course.status === 'published')
   const featuredCourses = publishedCourses.filter(course => course.is_featured)
   const shownCourses = (featuredCourses.length ? featuredCourses : publishedCourses).slice(0, 3)
-  const instructors = []
-
-  for (const course of shownCourses) {
-    const instructor = course.instructor
-    if (instructor?.name && !instructors.some(item => item.id === instructor.id)) {
-      instructors.push(instructor)
-    }
-  }
 
   function retryCategories() {
     setCategoryStatus('loading')
@@ -81,6 +74,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <LearningFeatures />
 
       <section id="home-courses" aria-labelledby="home-courses-title" aria-busy={courseStatus === 'loading'}>
         <h2 className="home-section-title" id="home-courses-title">
@@ -118,21 +113,7 @@ export default function HomePage() {
         )}
       </section>
 
-      {courseStatus === 'success' && instructors.length > 0 && (
-        <section aria-labelledby="home-instructors">
-          <h2 className="home-section-title" id="home-instructors">{t('instructors.title')}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {instructors.map(instructor => (
-              <Card className="home-card" key={instructor.id}>
-                <div className="flex items-center gap-3">
-                  <Avatar name={instructor.name} />
-                  <h3 className="text-lg" dir="auto">{instructor.name}</h3>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
+      <HomeInstructors />
     </div>
   )
 }

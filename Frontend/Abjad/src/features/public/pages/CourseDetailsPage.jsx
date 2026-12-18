@@ -9,6 +9,7 @@ import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
 import Loader from '../../../components/feedback/Loader'
 import CourseSection from '../components/CourseSection'
+import CourseEnrollment from '../components/CourseEnrollment'
 import GeneralError from '../components/GeneralError'
 import { getCourseDetails, getCourseThumbnail } from '../publicApi'
 
@@ -81,7 +82,12 @@ function CourseDetails({ courseId }) {
                   <Avatar aria-hidden="true" />
                   <div>
                     <p className="text-sm text-muted">{t('details.instructor')}</p>
-                    <p className="font-semibold text-heading" dir="auto">{course.instructor.name}</p>
+                    {course.instructor.has_public_profile ? (
+                      <Link className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
+                        dir="auto" to={'/instructors/' + course.instructor.id}>{course.instructor.name}</Link>
+                    ) : (
+                      <p className="font-semibold text-heading" dir="auto">{course.instructor.name}</p>
+                    )}
                   </div>
                 </div>
               )}
@@ -95,6 +101,7 @@ function CourseDetails({ courseId }) {
               />
             )}
           </header>
+          {course.status === 'published' && <CourseEnrollment courseId={course.id} />}
           <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
             <CourseSection courseId={courseId} section="lessons" />
             <CourseSection courseId={courseId} section="reviews" />

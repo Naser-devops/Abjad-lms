@@ -7,6 +7,15 @@ function InstructorGuard() {
     const instructor = useSelector(
         (state) => state.instructorAuth.instructor
     );
+    const { role, status } = useSelector((state) => state.auth);
+
+    if (status === "denied" || (status === "authenticated" && role !== "instructor" && !instructor)) {
+        return <Navigate to="/access-denied" replace />;
+    }
+
+    if (status === "expired" && !instructor) {
+        return <Navigate to="/session-expired" replace state={{ role: "instructor" }} />;
+    }
 
     // Redirect unauthenticated users
     if (!instructor) {

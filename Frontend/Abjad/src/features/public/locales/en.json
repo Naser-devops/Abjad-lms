@@ -32,7 +32,23 @@
     "openNamed": "View courses in {{name}}",
     "emptyPage": "There are no categories on this page."
   },
-  "instructors": { "title": "Meet the instructors" },
+  "instructors": {
+    "title": "Meet the instructors",
+    "directory": "Instructors",
+    "description": "Meet the instructors who teach Arabic at Abjad and explore their published courses.",
+    "all": "All instructors",
+    "view": "View profile",
+    "viewNamed": "View profile of {{name}}",
+    "profile": "Instructor profile",
+    "courseCount_one": "{{count}} published course",
+    "courseCount_other": "{{count}} published courses",
+    "listError": "We couldn’t load the instructors.",
+    "listEmpty": "There are no instructor profiles on this page.",
+    "profileError": "We couldn’t load this instructor’s profile.",
+    "missing": "This instructor profile is unavailable.",
+    "courses": "Published courses",
+    "noCourses": "There are no published courses on this page."
+  },
   "catalog": {
     "title": "Browse courses",
     "description": "Find an Arabic course that matches your level and interests.",
@@ -205,6 +221,33 @@
   },
   "generalError": {
     "title": "Something went wrong"
+  },
+  "learningTools": {
+    "title": "Find your level and practise speaking",
+    "placementTitle": "Arabic placement test",
+    "placementDescription": "Answer 15 questions in vocabulary, grammar, reading, and listening. Abjad uses your result to recommend courses at your level.",
+    "placementGuestLink": "Log in to take the test",
+    "placementLink": "Open the placement test",
+    "tutorTitle": "AI Arabic tutor",
+    "tutorDescription": "A virtual tutor for practising conversation. Speak Arabic into your microphone and hear the tutor respond, so you can practise both speaking and listening."
+  },
+  "enrollment": {
+    "title": "Course enrollment",
+    "requirements": "To enroll, you need a valid subscription and an Arabic level that meets the course requirement.",
+    "enroll": "Enroll in this course",
+    "enrolled": "You’re enrolled in this course.",
+    "openCourse": "Open course player",
+    "studentOnly": "Only student accounts can enroll.",
+    "signIn": "Log in to enroll",
+    "lookupError": "We couldn’t check your enrollment.",
+    "ineligible": "Check that your subscription is active and your level meets the course requirement.",
+    "unavailable": "This course is no longer available for enrollment.",
+    "failed": "We couldn’t enroll you. Try again.",
+    "plans": "View subscription prices",
+    "plansError": "We couldn’t load the subscription plans.",
+    "noPlans": "There are no subscription plans available right now.",
+    "monthly": "Monthly",
+    "yearly": "Yearly"
   },
   "accessDenied": {
     "title": "Access denied",

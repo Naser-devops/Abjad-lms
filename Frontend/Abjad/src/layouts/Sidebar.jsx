@@ -12,7 +12,7 @@ function Item({ item, compact, destinations, onLogout, onExpand, preview }) {
   const [expanded, setExpanded] = useState(false)
   const { id, icon: Icon, children } = item
   const label = t(id)
-  const links = children?.filter(key => destinations[key] || preview)
+  const links = children
   const content = <><Icon size={20} />{!compact && <span>{label}</span>}</>
   const props = { className: base, 'aria-label': compact ? label : undefined }
 
@@ -47,7 +47,7 @@ export default function Sidebar({ navigation, compact, mobile, destinations = {}
     {!mobile && <Logo compact={compact} className={compact ? 'ms-1' : 'ms-3'} />}
     {navigation.map(group => {
       const visible = group.items.filter(item => props.preview || destinations[item.id] ||
-        item.children?.some(key => destinations[key]) || (item.id === 'logout' && props.onLogout))
+        item.children?.length || (item.id === 'logout' && props.onLogout))
       if (!visible.length) return null
       return <div className="mt-5" key={group.title}>
         {!compact && <p className="mb-1 px-3 text-xs font-semibold text-sidebar-muted uppercase ltr:tracking-widest">

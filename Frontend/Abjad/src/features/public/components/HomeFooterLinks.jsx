@@ -15,6 +15,9 @@ export default function HomeFooterLinks() {
       <Link to="/categories" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
         {t('hero.categories')}
       </Link>
+      <Link to="/instructors" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
+        {t('instructors.directory')}
+      </Link>
       <Link to="/about" className="inline-flex min-h-11 items-center text-sm text-muted hover:text-primary hover:underline">
         {t('about.title')}
       </Link>

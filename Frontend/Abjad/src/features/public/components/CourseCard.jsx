@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import Badge from '../../../components/common/Badge'
 import Card from '../../../components/common/Card'
 
-export default function CourseCard({ course }) {
-  const { t } = useTranslation('public')
+export default function CourseCard({ course, language }) {
+  const { t } = useTranslation('public', { lng: language })
 
   return (
     <Card className="flex flex-col">
