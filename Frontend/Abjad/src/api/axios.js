@@ -13,6 +13,15 @@ export const api = axios.create({
   withXSRFToken: true,
   headers: { Accept: 'application/json' },
 })
+
+// Admin pages use /admin/* while other features already include /api.
+api.interceptors.request.use(config => {
+  if (config.url?.startsWith('/admin/')) {
+    config.url = '/api' + config.url
+  }
+  return config
+})
+
 export function getCsrfCookie() {
   return api.get('/sanctum/csrf-cookie')
 }

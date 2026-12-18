@@ -6,6 +6,7 @@ import enCommon from "../locales/en/common.json";
 import enNavigation from "../locales/en/navigation.json";
 import enValidation from "../locales/en/validation.json";
 import enDashboard from "../locales/en/dashboard.json";
+import enAdminDashboard from "../locales/en/adminDashboard.json";
 import enInstructorAuth from "../locales/en/instructorAuth.json";
 import enCategories from "../locales/en/categories.json";
 import enCourses from "../locales/en/courses.json";
@@ -18,6 +19,7 @@ import arCommon from "../locales/ar/common.json";
 import arNavigation from "../locales/ar/navigation.json";
 import arValidation from "../locales/ar/validation.json";
 import arDashboard from "../locales/ar/dashboard.json";
+import arAdminDashboard from "../locales/ar/adminDashboard.json";
 import arInstructorAuth from "../locales/ar/instructorAuth.json";
 import arCategories from "../locales/ar/categories.json";
 import arCourses from "../locales/ar/courses.json";
@@ -52,6 +54,7 @@ i18n.use(initReactI18next).init({
             navigation: enNavigation,
             validation: enValidation,
             dashboard: enDashboard,
+            adminDashboard: enAdminDashboard,
             instructorAuth: enInstructorAuth,
             categories: enCategories,
             courses: enCourses,
@@ -65,6 +68,7 @@ i18n.use(initReactI18next).init({
             navigation: arNavigation,
             validation: arValidation,
             dashboard: arDashboard,
+            adminDashboard: arAdminDashboard,
             instructorAuth: arInstructorAuth,
             categories: arCategories,
             courses: arCourses,

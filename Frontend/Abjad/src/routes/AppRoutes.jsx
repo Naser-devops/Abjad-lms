@@ -27,6 +27,9 @@ import ProtectedRoute from "./ProtectedRoute";
 // Shared Components
 import Loader from "../components/feedback/Loader";
 
+const AdminLoginPage = lazy(() => import("../features/admin/login/pages/AdminLoginPage"));
+const AdminRoutes = import.meta.env.DEV ? lazy(() => import("./AdminRoutes")) : null;
+
 const AccountPage = lazy(() => import("../features/auth/pages/AccountPage"));
 const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
 const PlacementPage = lazy(() => import("../features/student/placement/PlacementPage"));
@@ -50,13 +53,13 @@ const Preview = import.meta.env.DEV
     : null;
 
 function AppRoutes() {
-
-
     return (
         <>
         <SessionLoader />
         <Suspense fallback={<Loader />}>
         <Routes>
+
+            <Route path="/admin/login" element={<AdminLoginPage />} />
 
             {/* Public Routes */}
             <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
@@ -101,6 +104,11 @@ function AppRoutes() {
                     <Route path="my-courses/:enrollmentId/play" element={<CoursePlayerPage coursesPath={studentDestinations.courses} />} />
                 </Route>
             </Route>
+
+            {/* Admin pages are currently in development. */}
+            {AdminRoutes && (
+                <Route path="/admin/*" element={<AdminRoutes />} />
+            )}
 
             {/* Design System Preview */}
             {Preview && (
