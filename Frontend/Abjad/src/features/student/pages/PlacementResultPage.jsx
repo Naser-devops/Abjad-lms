@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { courseReturnPath } from '../../auth/courseReturnPath'
 import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
 import PageHeader from '../../../components/common/PageHeader'
@@ -14,6 +15,8 @@ import { getPlacementResult } from '../api/placement'
 export default function PlacementResultPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const course = courseReturnPath(state?.course)
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(true)
   const [errorKey, setErrorKey] = useState('')
@@ -72,7 +75,7 @@ export default function PlacementResultPage() {
       {!loading && !errorKey && !attempt && (
         <EmptyState
           title={t('placementNoResult')}
-          action={<Button onClick={() => navigate('/student/placement-test')}>{t('placementStart')}</Button>}
+          action={<Button onClick={() => navigate('/student/placement-test', { state: { course } })}>{t('placementStart')}</Button>}
         />
       )}
       {!loading && !errorKey && attempt && (
@@ -95,6 +98,7 @@ export default function PlacementResultPage() {
             </div>
           </section>
           <div className="flex flex-wrap gap-3">
+            {course && <Button variant="outline" onClick={() => navigate(course)}>{t('placementReturnCourse')}</Button>}
             <Button onClick={() => navigate('/student/dashboard')}>{t('placementBackDashboard')}</Button>
             <Button variant="outline" onClick={() => navigate('/student/explore-courses')}>{t('exploreCourses')}</Button>
           </div>
