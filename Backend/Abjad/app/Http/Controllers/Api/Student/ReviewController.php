@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Review;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 
 class ReviewController extends Controller
@@ -25,7 +26,16 @@ class ReviewController extends Controller
         $review = new Review($data);
         $review->user_id = $studentId;
         $review->course_id = $course->id;
-        $review->save();
+        try {
+            $review->save();
+        } catch (UniqueConstraintViolationException $e) {
+            // Another submission can win the unique (user_id, course_id) race.
+            if (! $course->reviews()->where('user_id', $studentId)->exists()) {
+                throw $e;
+            }
+
+            return response()->json(['success' => false, 'message' => 'Already reviewed.'], 409);
+        }
 
         return response()->json(['success' => true, 'data' => $review], 201);
     }
