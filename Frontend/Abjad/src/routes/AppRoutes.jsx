@@ -23,6 +23,19 @@ import Loader from "../components/feedback/Loader";
 // Instructor Routes
 import InstructorRoutes from "./InstructorRoutes";
 
+// Student pages
+import StudentLayout from "../layouts/StudentLayout";
+import StudentDashboardPage from "../features/student/pages/StudentDashboardPage";
+import ExploreCoursesPage from "../features/student/pages/ExploreCoursesPage";
+import MyCoursesPage from "../features/student/pages/MyCoursesPage";
+import CoursePlayerPage from "../features/student/pages/CoursePlayerPage";
+
+const studentLinks = {
+    dashboard: "/student/dashboard",
+    browse: "/student/explore-courses",
+    courses: "/student/my-courses",
+};
+
 // Design preview is available only in development
 const Preview = import.meta.env.DEV
     ? lazy(() => import("../preview/DesignPreview"))
@@ -53,6 +66,26 @@ function AppRoutes() {
                 <Route path="maintenance" element={<MaintenancePage />} />
                 <Route path="*" element={<NotFoundPage />} />
 
+            </Route>
+
+            {/* Student Routes */}
+            <Route element={<StudentLayout destinations={studentLinks} />}>
+                <Route
+                    path={studentLinks.dashboard}
+                    element={<StudentDashboardPage />}
+                />
+                <Route
+                    path={studentLinks.browse}
+                    element={<ExploreCoursesPage />}
+                />
+                <Route
+                    path={studentLinks.courses}
+                    element={<MyCoursesPage browsePath={studentLinks.browse} />}
+                />
+                <Route
+                    path={studentLinks.courses + "/:enrollmentId/play"}
+                    element={<CoursePlayerPage coursesPath={studentLinks.courses} />}
+                />
             </Route>
 
             {/* Temporary instructor UI during development */}
