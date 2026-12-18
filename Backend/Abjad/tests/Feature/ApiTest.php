@@ -247,7 +247,7 @@ class ApiTest extends TestCase
 
     public function test_timed_quiz_requires_start_and_resumes_without_resetting_time(): void
     {
-        [$student, , $course] = $this->studyFixture();
+        [$student, $owner, $course] = $this->studyFixture();
         $quiz = new Quiz(['title' => 'Timed']);
         $quiz->type = 'course';
         $quiz->course_id = $course->id;
@@ -270,12 +270,23 @@ class ApiTest extends TestCase
         $this->postJson($url.'/submit', $body + ['attempt_id' => $first])->assertStatus(409);
         $second = $this->postJson($url.'/start')->assertOk()->json('data.attempt_id');
         $this->assertNotSame($first, $second);
+        $this->postJson($url.'/submit', [
+            'attempt_id' => $second,
+            'answers' => [['question_id' => $question->id, 'value' => 'not an option']],
+        ])->assertUnprocessable();
+        $this->assertDatabaseHas('quiz_attempts', ['id' => $second, 'submitted_at' => null]);
         $this->postJson($url.'/submit', $body + ['attempt_id' => $second])->assertCreated()->assertJsonPath('data.score', '100.00');
         $this->postJson($url.'/submit', $body + ['attempt_id' => $second])->assertStatus(409);
         $this->postJson($url.'/start')->assertStatus(409);
         $this->assertDatabaseHas('quiz_attempts', ['id' => $first, 'user_id' => $student->id, 'score' => null]);
         $this->assertDatabaseCount('quiz_attempts', 2);
         $this->travelBack();
+
+        Auth::forgetGuards();
+        $results = '/api/instructor/courses/'.$course->id.'/quizzes/'.$quiz->id.'/attempts';
+        $this->actingAs($owner, 'instructor')->getJson($results)->assertOk()->assertJsonPath('data.total', 1);
+        $this->getJson($results.'/'.$first)->assertNotFound();
+        $this->getJson($results.'/'.$second)->assertOk()->assertJsonPath('data.id', $second);
     }
 
     public function test_lesson_updates_keep_progress_and_return_only_the_students_own_review(): void
@@ -285,6 +296,8 @@ class ApiTest extends TestCase
         $progress = $base.'/lessons/'.$lesson->id;
         $this->getJson($base)->assertJsonPath('data.own_review', null);
         $this->postJson('/api/student/courses/'.$course->id.'/reviews', ['course_rating' => 5, 'instructor_rating' => 4])->assertCreated();
+        $this->postJson('/api/student/courses/'.$course->id.'/reviews', ['course_rating' => 1, 'instructor_rating' => 1])->assertStatus(409);
+        $this->assertDatabaseCount('reviews', 1);
         $this->getJson($base)->assertJsonPath('data.own_review.user_id', $student->id);
         $this->postJson($progress.'/watch', ['seconds' => 31])->assertUnprocessable();
         $this->postJson($progress.'/watch', ['seconds' => 15])->assertNoContent();
