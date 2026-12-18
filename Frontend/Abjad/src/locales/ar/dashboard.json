@@ -1,0 +1,36 @@
+{
+  "title": "نظرة عامة على التدريس",
+  "description": "تابع دوراتك وطلابك وأداءك التعليمي.",
+  "createCourse": "إنشاء دورة",
+
+  "totalCourses": "إجمالي الدورات",
+  "enrolledStudents": "الطلاب المسجلون",
+  "studentProgress": "تقدم الطلاب",
+  "courseRating": "تقييم الدورات",
+
+  "monthlyEnrollments": "التسجيلات الشهرية",
+  "enrollments": "التسجيلات",
+  "noEnrollments": "لا توجد تسجيلات بعد",
+  "noEnrollmentsDescription": "ستظهر إحصائيات التسجيل بعد تسجيل أول طالب.",
+
+  "recentCourses": "أحدث الدورات",
+  "viewAll": "عرض الكل",
+  "course": "الدورة",
+  "status": "الحالة",
+  "details": "التفاصيل",
+  "noCourses": "لا توجد دورات بعد",
+  "noCoursesDescription": "أنشئ دورتك الأولى لتبدأ التدريس.",
+
+  "recentReviews": "أحدث التقييمات",
+  "noReviews": "لا توجد تقييمات بعد",
+  "noReviewsDescription": "ستظهر آراء الطلاب هنا.",
+  "noComment": "لا يوجد تعليق مكتوب.",
+
+  "aiAssistant": "مساعد الذكاء الاصطناعي",
+  "aiDescription": "أنشئ الاختبارات والتمارين التفاعلية باستخدام Gemini.",
+  "generateQuestions": "توليد الأسئلة",
+
+  "loadingError": "تعذر تحميل بيانات لوحة التحكم.",
+  "retry": "إعادة المحاولة",
+  "comingSoon": "قريبًا"
+}

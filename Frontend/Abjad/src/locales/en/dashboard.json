@@ -1,0 +1,36 @@
+{
+  "title": "Teaching overview",
+  "description": "Monitor your courses, students and teaching performance.",
+  "createCourse": "Create Course",
+
+  "totalCourses": "Total Courses",
+  "enrolledStudents": "Enrolled Students",
+  "studentProgress": "Student Progress",
+  "courseRating": "Course Rating",
+
+  "monthlyEnrollments": "Monthly Enrollments",
+  "enrollments": "Enrollments",
+  "noEnrollments": "No enrollments yet",
+  "noEnrollmentsDescription": "Enrollment trends will appear here after your first enrollment.",
+
+  "recentCourses": "Recent Courses",
+  "viewAll": "View All",
+  "course": "Course",
+  "status": "Status",
+  "details": "Details",
+  "noCourses": "No courses yet",
+  "noCoursesDescription": "Create your first course to start teaching.",
+
+  "recentReviews": "Recent Reviews",
+  "noReviews": "No reviews yet",
+  "noReviewsDescription": "Student feedback will appear here.",
+  "noComment": "No written comment.",
+
+  "aiAssistant": "AI Assistant",
+  "aiDescription": "Generate quizzes and interactive exercises with Gemini AI.",
+  "generateQuestions": "Generate Questions",
+
+  "loadingError": "Unable to load dashboard data.",
+  "retry": "Try Again",
+  "comingSoon": "Coming soon"
+}

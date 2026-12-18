@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { useTranslation } from 'react-i18next'
+import { AudioLines, BookOpen, ChartNoAxesColumn, Compass } from 'lucide-react'
+import Avatar from '../../../components/common/Avatar'
+import Card from '../../../components/common/Card'
+import EmptyState from '../../../components/feedback/EmptyState'
+import Loader from '../../../components/feedback/Loader'
+import CourseCard from '../components/CourseCard'
+import CategoryCard from '../components/CategoryCard'
+import GeneralError from '../components/GeneralError'
+import HomeHero from '../components/HomeHero'
+import { getPublicCategories } from '../publicApi'
+import { loadHomeCourses } from '../slices/coursesSlice'
+import './home.css'
+
+const learningSteps = [
+  { id: 'level', Icon: Compass },
+  { id: 'lessons', Icon: BookOpen },
+  { id: 'practice', Icon: AudioLines },
+  { id: 'progress', Icon: ChartNoAxesColumn },
+]
+
+export default function HomePage() {
+  const { t } = useTranslation('public')
+  const dispatch = useDispatch()
+  const { items: courses, status: courseStatus } = useSelector(state => state.courses)
+  const [categories, setCategories] = useState([])
+  const [categoryStatus, setCategoryStatus] = useState('loading')
+  const [categoryRetry, setCategoryRetry] = useState(0)
+
+  useEffect(() => {
+    dispatch(loadHomeCourses())
+  }, [dispatch])
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getPublicCategories(controller.signal)
+      .then(items => {
+        setCategories(items)
+        setCategoryStatus('success')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCategoryStatus('error')
+      })
+
+    return () => controller.abort()
+  }, [categoryRetry])
+
+  const publishedCourses = courses.filter(course => course.status === 'published')
+  const featuredCourses = publishedCourses.filter(course => course.is_featured)
+  const shownCourses = (featuredCourses.length ? featuredCourses : publishedCourses).slice(0, 3)
+  const instructors = []
+
+  for (const course of shownCourses) {
+    const instructor = course.instructor
+    if (instructor?.name && !instructors.some(item => item.id === instructor.id)) {
+      instructors.push(instructor)
+    }
+  }
+
+  function retryCategories() {
+    setCategoryStatus('loading')
+    setCategoryRetry(count => count + 1)
+  }
+
+  return (
+    <div className="home-page">
+      <HomeHero />
+
+      <section aria-labelledby="home-learning">
+        <h2 className="home-section-title" id="home-learning">{t('learning.title')}</h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {learningSteps.map(({ id, Icon }) => (
+            <Card key={id} className="home-card">
+              <span className="home-icon"><Icon size={21} aria-hidden="true" /></span>
+              <h3 className="mt-4 text-lg">{t('learning.' + id + '.title')}</h3>
+              <p className="mt-1 text-sm text-muted">{t('learning.' + id + '.description')}</p>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section id="home-courses" aria-labelledby="home-courses-title" aria-busy={courseStatus === 'loading'}>
+        <h2 className="home-section-title" id="home-courses-title">
+          {t(featuredCourses.length ? 'courses.featured' : 'courses.latest')}
+        </h2>
+
+        {(courseStatus === 'idle' || courseStatus === 'loading') && <Loader />}
+        {courseStatus === 'error' && (
+          <GeneralError message={t('courses.error')} onRetry={() => dispatch(loadHomeCourses())} />
+        )}
+        {courseStatus === 'success' && shownCourses.length === 0 && (
+          <Card><EmptyState title={t('courses.empty')} /></Card>
+        )}
+        {courseStatus === 'success' && shownCourses.length > 0 && (
+          <div className="grid gap-4 md:grid-cols-3">
+            {shownCourses.map(course => <CourseCard key={course.id} course={course} />)}
+          </div>
+        )}
+      </section>
+
+      <section id="home-categories" aria-labelledby="home-categories-title" aria-busy={categoryStatus === 'loading'}>
+        <h2 className="home-section-title" id="home-categories-title">{t('categories.title')}</h2>
+
+        {categoryStatus === 'loading' && <Loader />}
+        {categoryStatus === 'error' && (
+          <GeneralError message={t('categories.error')} onRetry={retryCategories} />
+        )}
+        {categoryStatus === 'success' && categories.length === 0 && (
+          <Card><EmptyState title={t('categories.empty')} /></Card>
+        )}
+        {categoryStatus === 'success' && categories.length > 0 && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {categories.map(category => <CategoryCard key={category.id} category={category} />)}
+          </div>
+        )}
+      </section>
+
+      {courseStatus === 'success' && instructors.length > 0 && (
+        <section aria-labelledby="home-instructors">
+          <h2 className="home-section-title" id="home-instructors">{t('instructors.title')}</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {instructors.map(instructor => (
+              <Card className="home-card" key={instructor.id}>
+                <div className="flex items-center gap-3">
+                  <Avatar name={instructor.name} />
+                  <h3 className="text-lg" dir="auto">{instructor.name}</h3>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
