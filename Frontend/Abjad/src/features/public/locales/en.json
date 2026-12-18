@@ -67,6 +67,25 @@
     "sectionError": "We couldn’t load this section.",
     "back": "Browse courses"
   },
+  "about": {
+    "title": "About Abjad",
+    "intro": "Abjad is an Arabic learning platform for people whose first language isn’t Arabic. Explore courses by level and study at your own pace.",
+    "purposeTitle": "Our goal",
+    "purpose": "We want to make it easier to take the next step in Arabic, whether you’re learning the alphabet or building the vocabulary you need for everyday conversations.",
+    "learningTitle": "How Abjad supports your learning",
+    "levels": {
+      "title": "Start at your level",
+      "description": "Browse courses by level and topic, and read the course outline before choosing where to start."
+    },
+    "lessons": {
+      "title": "Learn and practise",
+      "description": "Follow video lessons and reading materials, then use quizzes to practise what you’ve learned."
+    },
+    "progress": {
+      "title": "See your progress",
+      "description": "Track the lessons you’ve completed and see what’s next in your course."
+    }
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }
