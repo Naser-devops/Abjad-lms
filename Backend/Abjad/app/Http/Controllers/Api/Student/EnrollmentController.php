@@ -28,7 +28,9 @@ class EnrollmentController extends Controller
             ->where('user_id', $request->user()->id)
             ->whereHas('course', fn ($query) => $query
                 ->whereIn('status', ['published', 'archived']))
-            ->with('course:id,title,thumbnail,level_id,instructor_id,status')
+            ->with(['course' => fn ($course) => $course
+                ->select('id', 'title', 'thumbnail', 'level_id', 'instructor_id', 'status')
+                ->withCount('lessons')])
             ->withCount(['progress as completed_lessons_count' => fn ($q) => $q
                 ->where('is_completed', true)]);
         if (! empty($data['search'])) {
@@ -54,6 +56,7 @@ class EnrollmentController extends Controller
             abort_unless($course->status === 'published', 404);
             $student = $request->user();
             abort_unless(self::eligible($student, $course), 403, 'Check your subscription and course level.');
+            abort_unless($course->lessons()->exists(), 422, 'This course has no lessons yet.');
             abort_if($course->enrollments()->where('user_id', $student->id)->exists(), 409, 'Already enrolled.');
 
             $enrollment = new Enrollment;
@@ -116,23 +119,51 @@ class EnrollmentController extends Controller
         abort_unless($enrollment->user_id === $request->user()->id, 403);
         abort_unless($enrollment->course && self::canStudy($request->user(), $enrollment->course), 403);
         $enrollment->load(['course:id,title,thumbnail,status', 'progress.lesson:id,title,course_id']);
+        $enrollment->setAttribute('own_review', $request->user()->reviews()
+            ->where('course_id', $enrollment->course_id)->first());
 
         return response()->json(['success' => true, 'data' => $enrollment]);
     }
 
-    public function completeLesson(Request $request, Enrollment $enrollment, Lesson $lesson)
+    private function lockProgress(Request $request, Enrollment $enrollment, Lesson $lesson): Progress
     {
         abort_unless($enrollment->user_id === $request->user()->id, 403);
         abort_unless($lesson->course_id === $enrollment->course_id, 404);
-        abort_unless($enrollment->course && self::canStudy($request->user(), $enrollment->course, $lesson), 403);
-        DB::transaction(function () use ($enrollment, $lesson) {
-            $enrollment = Enrollment::lockForUpdate()->findOrFail($enrollment->id);
-            $progress = Progress::where('enrollment_id', $enrollment->id)->where('lesson_id', $lesson->id)->first();
-            if (! $progress) {
-                $progress = new Progress;
-                $progress->enrollment_id = $enrollment->id;
-                $progress->lesson_id = $lesson->id;
+        // Take locks in the same order as lesson creation and deletion.
+        $course = Course::lockForUpdate()->findOrFail($enrollment->course_id);
+        $locked = Enrollment::lockForUpdate()->findOrFail($enrollment->id);
+        $current = $course->lessons()->findOrFail($lesson->id);
+        abort_unless(self::canStudy($request->user(), $course, $current), 403);
+        $progress = $locked->progress()->where('lesson_id', $current->id)->first() ?? new Progress;
+        $progress->enrollment_id = $locked->id;
+        $progress->lesson_id = $current->id;
+
+        return $progress;
+    }
+
+    public function watch(Request $request, Enrollment $enrollment, Lesson $lesson)
+    {
+        $seconds = $request->validate(['seconds' => 'required|integer|min:1|max:30'])['seconds'];
+
+        return DB::transaction(function () use ($request, $enrollment, $lesson, $seconds) {
+            $progress = $this->lockProgress($request, $enrollment, $lesson);
+            // Ignore overlapping polls and never infer completion from playback.
+            $elapsed = $progress->updated_at ? max(0, now()->timestamp - $progress->updated_at->timestamp) : 30;
+            $delta = min((int) $seconds, $elapsed);
+            if ($delta > 0) {
+                $progress->watched_seconds = (int) $progress->watched_seconds + $delta;
+                $progress->save();
             }
+
+            return response()->noContent();
+        });
+    }
+
+    public function completeLesson(Request $request, Enrollment $enrollment, Lesson $lesson)
+    {
+        DB::transaction(function () use ($request, $enrollment, $lesson) {
+            $progress = $this->lockProgress($request, $enrollment, $lesson);
+            $enrollment = $progress->enrollment;
             $progress->is_completed = true;
             $progress->completed_at ??= now();
             $progress->save();
