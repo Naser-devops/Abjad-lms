@@ -1,15 +1,25 @@
 import axios from 'axios'
 
-const defaultURL = import.meta.env.DEV ? 'http://localhost:8000' : '/'
+const configuredUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_BACKEND_URL
+const defaultUrl = import.meta.env.DEV ? 'http://localhost:8000' : window.location.origin
+export const backendUrl = new URL(configuredUrl || defaultUrl, window.location.origin)
+  .href.replace(/\/api\/?$/, '').replace(/\/$/, '')
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_BACKEND_URL || defaultURL,
+export const api = axios.create({
+  baseURL: backendUrl,
   allowAbsoluteUrls: false,
+  timeout: 10000,
   withCredentials: true,
   withXSRFToken: true,
-  headers: {
-    Accept: 'application/json',
-  },
+  headers: { Accept: 'application/json' },
+})
+
+// Admin pages use /admin/* while other features already include /api.
+api.interceptors.request.use(config => {
+  if (config.url?.startsWith('/admin/')) {
+    config.url = '/api' + config.url
+  }
+  return config
 })
 
 export function getCsrfCookie() {

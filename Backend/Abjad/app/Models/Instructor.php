@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -31,6 +32,12 @@ class Instructor extends Authenticatable
         return [
             'password' => 'hashed',
         ];
+    }
+
+    public function scopePubliclyListed(Builder $query): Builder
+    {
+        return $query->where('status', 'active')
+            ->whereHas('application', fn (Builder $application) => $application->where('approval_status', 'approved'));
     }
 
     public function application(): HasOne

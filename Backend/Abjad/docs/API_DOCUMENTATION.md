@@ -60,6 +60,8 @@ Every paginated endpoint accepts `page` (1 or greater), `per_page` (1–100, def
 | GET | `/api/courses` | Public | `search` title/description/instructor; `category_id`, `level_id`, `instructor_id`; sort `id,title,created_at,published_at`. Only published courses. |
 | GET | `/api/courses/{course}` | Public | Published course details, without lesson video URLs. |
 | GET | `/api/courses/{course}/lessons` | Public | Lesson metadata only; `search` title; sort `id,title,sort_order,created_at`. |
+| GET | `/api/instructors` | Public | Lists active instructors with approved applications and their published course counts. Supports `page` and `per_page` (1–24). |
+| GET | `/api/instructors/{instructor}` | Public | Public profile and paginated published courses. Returns 404 for profiles outside the directory. |
 | GET | `/api/courses/{course}/lessons/{lesson}` | Eligible subscribed student or authorized owner | Full lesson including video URL. |
 | GET | `/api/courses/{course}/reviews` | Public | `search` comment; sort `id,course_rating,instructor_rating,created_at`; includes average ratings. |
 | GET | `/api/courses/{course}/reviews/{review}` | Public | Single review. |

@@ -2,8 +2,8 @@ import { CircleAlert, RotateCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import Button from '../../../components/common/Button'
 
-export default function GeneralError({ message, onRetry, className = '' }) {
-  const { t } = useTranslation('public')
+export default function GeneralError({ message, onRetry, className = '', language }) {
+  const { t } = useTranslation('public', { lng: language })
 
   return (
     <div className={'flex flex-col items-start gap-4 rounded-lg border border-border bg-surface p-5 sm:flex-row sm:flex-wrap sm:items-center sm:p-6 ' + className}>
