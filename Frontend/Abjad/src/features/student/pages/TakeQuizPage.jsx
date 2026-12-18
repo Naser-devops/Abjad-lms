@@ -9,7 +9,7 @@ import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import QuestionCard from '../components/QuestionCard'
 import QuizProgress from '../components/QuizProgress'
-import { getQuiz, getQuizAttempts, submitQuiz } from '../api/quizzes'
+import { getQuiz, getQuizAttempts, startQuiz, submitQuiz } from '../api/quizzes'
 
 export default function TakeQuizPage() {
   const { t } = useTranslation()
@@ -20,6 +20,9 @@ export default function TakeQuizPage() {
   const [attemptCount, setAttemptCount] = useState(0)
   const [lastAttemptNumber, setLastAttemptNumber] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [starting, setStarting] = useState(false)
+  const [deadline, setDeadline] = useState(null)
+  const [seconds, setSeconds] = useState(null)
   const [started, setStarted] = useState(false)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState({})
@@ -43,6 +46,9 @@ export default function TakeQuizPage() {
     setLastAttemptNumber(0)
     setLoading(true)
     setStarted(false)
+    setStarting(false)
+    setDeadline(null)
+    setSeconds(null)
     setIndex(0)
     setAnswers({})
     setErrorKey('')
@@ -94,6 +100,42 @@ export default function TakeQuizPage() {
     return () => { active = false }
   }, [courseId, quizId, reload])
 
+  useEffect(() => {
+    if (!deadline) return
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+      setSeconds(left)
+      if (!left) clearInterval(timer)
+    }, 500)
+    return () => clearInterval(timer)
+  }, [deadline])
+
+  async function begin() {
+    if (starting || started) return
+    if (!quiz.time_limit_minutes) {
+      setStarted(true)
+      return
+    }
+    const version = requestVersion.current
+    setStarting(true)
+    setErrorKey('')
+    try {
+      const attempt = await startQuiz(courseId, quizId)
+      if (!mounted.current || version !== requestVersion.current) return
+      if (!attempt.attempt_id || !Number.isInteger(attempt.seconds_remaining)) throw new Error('Missing timer')
+      setQuiz(attempt)
+      setSeconds(attempt.seconds_remaining)
+      setDeadline(Date.now() + attempt.seconds_remaining * 1000)
+      setStarted(true)
+    } catch (error) {
+      if (mounted.current && version === requestVersion.current) {
+        setErrorKey(error.response?.data?.message === 'Attempt limit reached.' ? 'validation:quizLimit' : 'validation:quizLoadFailed')
+      }
+    } finally {
+      if (mounted.current && version === requestVersion.current) setStarting(false)
+    }
+  }
+
   function retry() {
     setLoading(true)
     setErrorKey('')
@@ -105,7 +147,9 @@ export default function TakeQuizPage() {
   const answered = Object.keys(answers).length
   const question = questions[index]
   const limitReached = quiz?.max_attempts != null && quiz.max_attempts > 0 && attemptCount >= quiz.max_attempts
-  let validQuestions = total > 0
+  const timedPreview = !started && quiz?.time_limit_minutes > 0
+  const expired = started && seconds === 0
+  let validQuestions = timedPreview ? quiz.questions_count > 0 : total > 0
   const ids = new Set()
   for (const item of questions) {
     if (!Number.isInteger(item.id) || ids.has(item.id)) validQuestions = false
@@ -153,14 +197,14 @@ export default function TakeQuizPage() {
   }
 
   async function submitAnswers() {
-    if (submissionLock.current || uncertain || answered !== total || !validQuestions || limitReached) return
+    if (submissionLock.current || uncertain || expired || answered !== total || !validQuestions || limitReached) return
     const version = requestVersion.current
     submissionLock.current = true
     const values = questions.map(item => ({ question_id: item.id, value: answers[item.id] }))
     setSubmitting(true)
     setErrorKey('')
     try {
-      await submitQuiz(courseId, quizId, values)
+      await submitQuiz(courseId, quizId, values, quiz.attempt_id)
       if (!mounted.current || version !== requestVersion.current) return
       setConfirmOpen(false)
       navigate(resultsPath, { replace: true })
@@ -182,6 +226,9 @@ export default function TakeQuizPage() {
         if (error.response?.data?.message === 'Attempt limit reached.') {
           setErrorKey('validation:quizLimit')
           setAttemptCount(quiz.max_attempts)
+        } else if (error.response?.data?.message === 'No active timed attempt.') {
+          setDeadline(null)
+          setSeconds(0)
         } else setErrorKey('validation:quizConflict')
       } else if (status === 422) setErrorKey('validation:quizInvalid')
       else setErrorKey('validation:quizSubmitFailed')
@@ -206,18 +253,26 @@ export default function TakeQuizPage() {
       {!loading && quiz && !validQuestions && <ErrorMessage>{t('validation:quizUnavailable')}</ErrorMessage>}
       {!loading && quiz && validQuestions && !started && (
         <Card className="max-w-2xl space-y-4">
-          <p>{t('quizQuestions', { count: total })}</p>
+          <p>{t('quizQuestions', { count: timedPreview ? quiz.questions_count : total })}</p>
+          {timedPreview && <p>{t('timedQuizNotice', { minutes: quiz.time_limit_minutes })}</p>}
           <p>{t('quizPreviousAttempts', { count: attemptCount })}</p>
           {quiz.max_attempts > 0 && <p>{t('quizMaxAttempts', { count: quiz.max_attempts })}</p>}
           {limitReached && <ErrorMessage>{t('validation:quizLimit')}</ErrorMessage>}
           <div className="flex flex-wrap gap-3">
-            <Button disabled={limitReached} onClick={() => setStarted(true)}>{t('quizStart')}</Button>
+            <Button loading={starting} disabled={limitReached} onClick={begin}>{t('quizStart')}</Button>
             <Link className="self-center font-semibold text-primary underline" to={resultsPath}>{t('quizHistory')}</Link>
           </div>
         </Card>
       )}
-      {!loading && started && question && (
+      {expired && !submitting && <Card className="space-y-3">
+        <p role="status">{t('timedQuizClosed')}</p>
+        <Link className="text-primary underline" to={resultsPath}>{t('quizHistory')}</Link>
+      </Card>}
+      {!loading && started && !expired && question && (
         <div className="max-w-3xl space-y-5">
+          {seconds !== null && <p role="timer" className="font-semibold tabular-nums">
+            {t('timeRemaining')} <bdi dir="ltr">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</bdi>
+          </p>}
           <QuizProgress currentQuestion={index + 1} totalQuestions={total} answeredQuestions={answered} />
           <QuestionCard question={question} selectedAnswer={answers[question.id]} onAnswerChange={changeAnswer} disabled={submitting || uncertain} />
           <div className="flex flex-wrap justify-between gap-3">
@@ -231,7 +286,7 @@ export default function TakeQuizPage() {
           {index === total - 1 && answered !== total && <p role="status" className="text-sm text-muted">{t('quizRemaining', { count: total - answered })}</p>}
         </div>
       )}
-      <ConfirmDialog open={confirmOpen} title={t('quizConfirm')} confirmLabel={t('quizSubmit')} busy={submitting}
+      <ConfirmDialog open={confirmOpen && !expired} title={t('quizConfirm')} confirmLabel={t('quizSubmit')} busy={submitting}
         onClose={() => { if (!submitting) setConfirmOpen(false) }} onConfirm={submitAnswers}>
         <p>{t('quizConfirmText')}</p>
       </ConfirmDialog>
