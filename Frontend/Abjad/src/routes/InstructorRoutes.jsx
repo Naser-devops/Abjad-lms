@@ -31,6 +31,10 @@ import CreateCoursePage from "../features/instructor/courses/pages/CreateCourseP
 import EditCoursePage from "../features/instructor/courses/pages/EditCoursePage";
 import CourseDetailsPage from "../features/instructor/courses/pages/CourseDetailsPage";
 
+import CreateLessonPage from "../features/instructor/lessons/pages/CreateLessonPage";
+import EditLessonPage from "../features/instructor/lessons/pages/EditLessonPage";
+import ExercisesPage from "../features/instructor/exercises/pages/ExercisesPage";
+
 // Route Protection
 import InstructorGuard from "../features/auth/instructor/InstructorGuard";
 import NotFoundPage from "../features/public/pages/NotFoundPage";
@@ -313,6 +317,9 @@ function InstructorRoutes() {
                     <Route path="courses/create" element={<CreateCoursePage />} />
                     <Route path="courses/:id" element={<CourseDetailsPage />} />
                     <Route path="courses/:id/edit" element={<EditCoursePage />} />
+                    <Route path="courses/:id/lessons/create" element={<CreateLessonPage />} />
+                    <Route path="courses/:id/lessons/:lessonId/edit" element={<EditLessonPage />} />
+                    <Route path="courses/:id/lessons/:lessonId/exercises" element={<ExercisesPage />} />
                     <Route path="*" element={<NotFoundPage />} />
 
                 </Route>

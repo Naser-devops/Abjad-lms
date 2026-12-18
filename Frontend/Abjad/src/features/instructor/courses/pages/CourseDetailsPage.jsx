@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BookOpen, Users } from 'lucide-react'
+import Tabs from '../../../../components/common/Tabs'
+import LessonList from '../../lessons/components/LessonList'
 import PageHeader from '../../../../components/common/PageHeader'
 import Button from '../../../../components/common/Button'
 import Card from '../../../../components/common/Card'
@@ -20,6 +22,8 @@ import { fetchCourse } from '../courseSlice'
 
 export default function CourseDetailsPage() {
   const { id } = useParams()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'lessons' ? 'lessons' : 'overview'
   const { t, i18n } = useTranslation('courses')
   const navigate = useNavigate()
   const dispatch = useDispatch()
@@ -45,32 +49,37 @@ export default function CourseDetailsPage() {
       <Button variant="secondary" onClick={() => navigate('/instructor/courses/' + id + '/edit')}>{t('common:edit')}</Button>
       <CourseActions course={course} busy={mutationStatus === 'loading'} details onAction={action => setConfirmation({ course, action })} />
     </div>} />
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <Card className="space-y-4">
-        <ContentImage src={getImageUrl(course.thumbnail)} className="aspect-video w-full" />
-        <CourseStatus status={course.status} />
-        <h2 className="text-xl">{t('description')}</h2>
-        <p className="whitespace-pre-wrap" dir="auto">{course.description}</p>
-      </Card>
-      <div className="grid content-start gap-4">
-        <StatCard icon={<BookOpen />} label={t('lessons')} value={course.lessons_count} />
-        <StatCard icon={<Users />} label={t('enrollments')} value={course.enrollments_count} />
-        <Card title={t('information')}>
-          <dl className="space-y-3">
-            {[[t('category'), course.category?.name], [t('level'), course.level?.name], [t('management:created'), date(course.created_at)],
-              [t('publishedAt'), date(course.published_at)]].map(([label, value]) => <div key={label}>
-              <dt className="text-sm text-muted">{label}</dt><dd dir="auto" className="font-medium">{value ?? '—'}</dd>
-            </div>)}
-          </dl>
-          {course.enrollments_count > 0 && <p className="mt-4 rounded-sm bg-surface-hover p-3 text-sm">{t('deleteProtected')}</p>}
-        </Card>
-      </div>
-    </div>
-    {embed && <Card title={t('previewVideo')}>
-      <iframe title={t('previewVideo')} src={embed} className="aspect-video w-full rounded-sm" loading="lazy"
-        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen />
-    </Card>}
-    {course.preview_video && !embed && <Card><p>{t('unsupportedVideo')}</p></Card>}
+    <Tabs label={t('lessons:title')} value={tab} onChange={value => setParams(value === 'lessons' ? { tab: 'lessons' } : {})} items={[
+      { value: 'overview', label: t('lessons:overview'), content: <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <Card className="space-y-4">
+              <ContentImage src={getImageUrl(course.thumbnail)} className="aspect-video w-full" />
+              <CourseStatus status={course.status} />
+              <h2 className="text-xl">{t('description')}</h2>
+              <p className="whitespace-pre-wrap" dir="auto">{course.description}</p>
+            </Card>
+            <div className="grid content-start gap-4">
+              <StatCard icon={<BookOpen />} label={t('lessons')} value={course.lessons_count} />
+              <StatCard icon={<Users />} label={t('enrollments')} value={course.enrollments_count} />
+              <Card title={t('information')}>
+                <dl className="space-y-3">
+                  {[[t('category'), course.category?.name], [t('level'), course.level?.name], [t('management:created'), date(course.created_at)],
+                    [t('publishedAt'), date(course.published_at)]].map(([label, value]) => <div key={label}>
+                    <dt className="text-sm text-muted">{label}</dt><dd dir="auto" className="font-medium">{value ?? '—'}</dd>
+                  </div>)}
+                </dl>
+                {course.enrollments_count > 0 && <p className="mt-4 rounded-sm bg-surface-hover p-3 text-sm">{t('deleteProtected')}</p>}
+              </Card>
+            </div>
+          </div>
+          {embed && <Card title={t('previewVideo')}>
+            <iframe title={t('previewVideo')} src={embed} className="aspect-video w-full rounded-sm" loading="lazy"
+              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen />
+          </Card>}
+          {course.preview_video && !embed && <Card><p>{t('unsupportedVideo')}</p></Card>}
+      </div> },
+      { value: 'lessons', label: t('lessons:title'), content: tab === 'lessons' && <LessonList courseId={id} onChanged={() => setRefresh(v => v + 1)} /> },
+    ]} />
     <CourseActionDialog confirmation={confirmation} onClose={() => setConfirmation(null)}
       onSuccess={action => action === 'delete' ? back() : setRefresh(v => v + 1)} />
   </div>
