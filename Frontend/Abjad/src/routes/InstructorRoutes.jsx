@@ -5,6 +5,8 @@ import InstructorLayout from "../layouts/InstructorLayout";
 
 // Pages
 import DashboardPage from "../features/instructor/dashboard/pages/DashboardPage";
+import AuthActions from "../features/auth/components/AuthActions";
+import NotFoundPage from "../features/public/pages/NotFoundPage";
 
 function InstructorRoutes() {
 
@@ -19,7 +21,7 @@ function InstructorRoutes() {
             {/* Instructor Layout */}
             <Route
                 element={
-                    <InstructorLayout destinations={destinations} />
+                    <InstructorLayout destinations={destinations} account={<AuthActions />} />
                 }
             >
 
@@ -34,6 +36,7 @@ function InstructorRoutes() {
                     path="dashboard"
                     element={<DashboardPage />}
                 />
+                <Route path="*" element={<NotFoundPage />} />
 
             </Route>
 

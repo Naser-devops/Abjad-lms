@@ -13,15 +13,21 @@ import NotFoundPage from "../features/public/pages/NotFoundPage";
 import AccessDeniedPage from "../features/public/pages/AccessDeniedPage";
 import MaintenancePage from "../features/public/pages/MaintenancePage";
 import HomeFooterLinks from "../features/public/components/HomeFooterLinks";
+import SessionExpiredPage from "../features/auth/pages/SessionExpiredPage";
+import AuthActions from "../features/auth/components/AuthActions";
+import SessionLoader from "../features/auth/components/SessionLoader";
 
 // Layouts
 import PublicLayout from "../layouts/PublicLayout";
+import AuthLayout from "../layouts/AuthLayout";
+import GuestRoute from "./GuestRoute";
+import ProtectedRoute from "./ProtectedRoute";
 
 // Shared Components
 import Loader from "../components/feedback/Loader";
 
-// Instructor Routes
-import InstructorRoutes from "./InstructorRoutes";
+const AccountPage = lazy(() => import("../features/auth/pages/AccountPage"));
+const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
 
 // Design preview is available only in development
 const Preview = import.meta.env.DEV
@@ -32,10 +38,13 @@ function AppRoutes() {
 
 
     return (
+        <>
+        <SessionLoader />
+        <Suspense fallback={<Loader />}>
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories" }} footer={<HomeFooterLinks />} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories" }} account={<AuthActions />} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index
@@ -51,17 +60,21 @@ function AppRoutes() {
                 <Route path="terms-and-conditions" element={<TermsPage />} />
                 <Route path="access-denied" element={<AccessDeniedPage />} />
                 <Route path="maintenance" element={<MaintenancePage />} />
+                <Route path="session-expired" element={<SessionExpiredPage />} />
                 <Route path="*" element={<NotFoundPage />} />
 
             </Route>
 
-            {/* Temporary instructor UI during development */}
-            {import.meta.env.DEV && (
-                <Route
-                    path="/instructor/*"
-                    element={<InstructorRoutes />}
-                />
-            )}
+            <Route element={<AuthLayout />}>
+                <Route element={<GuestRoute />}>
+                    <Route path="login" element={<AccountPage key="login" />} />
+                    <Route path="register" element={<AccountPage key="register" registration />} />
+                </Route>
+            </Route>
+
+            <Route element={<ProtectedRoute role="instructor" requireApproval />}>
+                <Route path="/instructor/*" element={<InstructorRoutes />} />
+            </Route>
 
             {/* Design System Preview */}
             {Preview && (
@@ -76,6 +89,8 @@ function AppRoutes() {
             )}
 
         </Routes>
+        </Suspense>
+        </>
     );
 }
 

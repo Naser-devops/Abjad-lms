@@ -1,0 +1,32 @@
+{
+  "login": "Log in",
+  "register": "Create an account",
+  "logout": "Log out",
+  "loginIntro": "Choose your role and log in to Abjad.",
+  "registerIntro": "Create a student or instructor account.",
+  "role": "Account type",
+  "roles": { "student": "Student", "instructor": "Instructor", "admin": "Administrator" },
+  "fields": {
+    "name": "Name",
+    "email": "Email address",
+    "password": "Password",
+    "password_confirmation": "Confirm password",
+    "nameError": "Enter your name.",
+    "emailError": "Use a valid email address that hasn’t already been registered.",
+    "passwordError": "Check your password and make sure it meets the requirements.",
+    "password_confirmationError": "Enter the same password in both fields."
+  },
+  "passwordHint": "Use at least 8 characters.",
+  "existingAccount": "Already have an account? Log in",
+  "needAccount": "Need an account? Register",
+  "registered": "Your account is ready. Log in to continue.",
+  "validationError": "Check the fields below and try again.",
+  "invalidCredentials": "The email, password, or account type is incorrect.",
+  "csrfRetry": "The security check expired. Please try again.",
+  "rateLimit": "Too many attempts. Wait a moment and try again.",
+  "requestError": "We couldn’t complete the request. Try again.",
+  "sessionCheckError": "We couldn’t check your sign-in status.",
+  "logoutError": "We couldn’t log you out. Try again.",
+  "expiredTitle": "Your session has expired",
+  "expiredDescription": "Log in again to continue."
+}
