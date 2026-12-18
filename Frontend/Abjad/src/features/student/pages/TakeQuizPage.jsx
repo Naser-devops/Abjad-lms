@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSelector } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Button from '../../../components/common/Button'
@@ -9,10 +10,12 @@ import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import QuestionCard from '../components/QuestionCard'
 import QuizProgress from '../components/QuizProgress'
+import { clearDraft, restoreDraft, saveDraft } from '../utils/quizDraft'
 import { getQuiz, getQuizAttempts, startQuiz, submitQuiz } from '../api/quizzes'
 
 export default function TakeQuizPage() {
   const { t } = useTranslation()
+  const accountId = useSelector(state => state.auth.account?.id)
   const { courseId, quizId } = useParams()
   const navigate = useNavigate()
   const resultsPath = '/student/courses/' + courseId + '/quizzes/' + quizId + '/results'
@@ -32,7 +35,7 @@ export default function TakeQuizPage() {
   const [uncertain, setUncertain] = useState(false)
   const [checking, setChecking] = useState(false)
   const [reload, setReload] = useState(0)
-  const routeKey = courseId + ':' + quizId
+  const routeKey = accountId + ':' + courseId + ':' + quizId
   const [previousRoute, setPreviousRoute] = useState(routeKey)
   const mounted = useRef(true)
   const requestVersion = useRef(0)
@@ -66,7 +69,7 @@ export default function TakeQuizPage() {
       submissionLock.current = false
       checkLock.current = false
     }
-  }, [courseId, quizId])
+  }, [accountId, courseId, quizId])
 
   useEffect(() => {
     let active = true
@@ -98,7 +101,7 @@ export default function TakeQuizPage() {
     }
     loadQuiz()
     return () => { active = false }
-  }, [courseId, quizId, reload])
+  }, [accountId, courseId, quizId, reload])
 
   useEffect(() => {
     if (!deadline) return
@@ -123,6 +126,9 @@ export default function TakeQuizPage() {
       const attempt = await startQuiz(courseId, quizId)
       if (!mounted.current || version !== requestVersion.current) return
       if (!attempt.attempt_id || !Number.isInteger(attempt.seconds_remaining)) throw new Error('Missing timer')
+      const draft = restoreDraft(accountId, courseId, attempt)
+      setIndex(draft?.index ?? 0)
+      setAnswers(draft?.answers ?? {})
       setQuiz(attempt)
       setSeconds(attempt.seconds_remaining)
       setDeadline(Date.now() + attempt.seconds_remaining * 1000)
@@ -149,6 +155,12 @@ export default function TakeQuizPage() {
   const limitReached = quiz?.max_attempts != null && quiz.max_attempts > 0 && attemptCount >= quiz.max_attempts
   const timedPreview = !started && quiz?.time_limit_minutes > 0
   const expired = started && seconds === 0
+  useEffect(() => {
+    if (!started || !quiz?.attempt_id) return
+    if (expired) clearDraft(accountId, courseId, quiz)
+    else if (deadline) saveDraft(accountId, courseId, quiz, index, answers, deadline)
+  }, [started, expired, accountId, courseId, quiz, index, answers, deadline])
+
   let validQuestions = timedPreview ? quiz.questions_count > 0 : total > 0
   const ids = new Set()
   for (const item of questions) {
@@ -181,6 +193,7 @@ export default function TakeQuizPage() {
           if (answers[answer.question_id] !== answer.value) matches = false
         }
         if (matches) {
+          clearDraft(accountId, courseId, quiz)
           navigate(resultsPath, { replace: true })
           return
         }
@@ -207,6 +220,7 @@ export default function TakeQuizPage() {
       await submitQuiz(courseId, quizId, values, quiz.attempt_id)
       if (!mounted.current || version !== requestVersion.current) return
       setConfirmOpen(false)
+      clearDraft(accountId, courseId, quiz)
       navigate(resultsPath, { replace: true })
     } catch (error) {
       if (!mounted.current || version !== requestVersion.current) return
