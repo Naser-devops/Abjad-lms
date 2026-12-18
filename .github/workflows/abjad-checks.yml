@@ -34,11 +34,6 @@ jobs:
           DB_CONNECTION: sqlite
           DB_DATABASE: ':memory:'
       - run: composer audit --locked
-      - name: Preview the minimal Guzzle security update in this runner
-        if: failure()
-        run: |
-          composer update guzzlehttp/guzzle:7.19.1 --no-install --no-scripts --no-plugins --no-interaction --no-progress
-          git diff --unified=1 -- composer.lock
 
   laravel-assets:
     runs-on: ubuntu-24.04
