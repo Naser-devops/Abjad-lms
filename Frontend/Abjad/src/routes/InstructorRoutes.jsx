@@ -1,44 +1,309 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import {
+    Routes,
+    Route,
+    Navigate,
+    useNavigate,
+} from "react-router-dom";
 
-// Layout
+import { useDispatch, useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
+import toast from "react-hot-toast";
+
+// Layouts
 import InstructorLayout from "../layouts/InstructorLayout";
+import InstructorAuthLayout from "../features/auth/instructor/InstructorAuthLayout";
 
-// Pages
+// Shared Components
+import Loader from "../components/feedback/Loader";
+
+// Authentication Pages
+import LoginPage from "../features/auth/instructor/pages/LoginPage";
+import RegisterPage from "../features/auth/instructor/pages/RegisterPage";
+import ApplicationStatusPage from "../features/auth/instructor/pages/ApplicationStatusPage";
+
+// Dashboard Pages
 import DashboardPage from "../features/instructor/dashboard/pages/DashboardPage";
+
+import CategoriesPage from "../features/instructor/categories/pages/CategoriesPage";
+import CoursesPage from "../features/instructor/courses/pages/CoursesPage";
+import CreateCoursePage from "../features/instructor/courses/pages/CreateCoursePage";
+import EditCoursePage from "../features/instructor/courses/pages/EditCoursePage";
+import CourseDetailsPage from "../features/instructor/courses/pages/CourseDetailsPage";
+
+// Route Protection
+import InstructorGuard from "../features/auth/instructor/InstructorGuard";
+
+// Authentication API
+import {
+    getInstructor,
+    logoutInstructor,
+} from "../features/auth/instructor/instructorAuthApi";
+
+// Redux Actions
+import {
+    setInstructor,
+    clearInstructor,
+    setAuthError,
+} from "../features/auth/instructor/instructorAuthSlice";
 
 function InstructorRoutes() {
 
-    // Available instructor sidebar links
+    const dispatch = useDispatch();
+
+    const navigate = useNavigate();
+
+    const { t } = useTranslation("instructorAuth");
+
+    const [checkingSession, setCheckingSession] = useState(true);
+
+    const [loggingOut, setLoggingOut] = useState(false);
+
+    const instructor = useSelector(
+        (state) => state.instructorAuth.instructor
+    );
+
+    // Available sidebar destinations
     const destinations = {
+
         dashboard: "/instructor/dashboard",
+        categories: "/instructor/categories",
+        courses: "/instructor/courses",
+
     };
 
+    // Restore instructor session on page refresh
+    useEffect(() => {
+
+        let active = true;
+
+        async function restoreSession() {
+
+            try {
+
+                const data = await getInstructor();
+
+                if (active) {
+
+                    dispatch(setInstructor(data));
+
+                }
+
+            } catch (error) {
+
+                if (!active) return;
+
+                const status = error.response?.status;
+
+                if (status === 401 || status === 403) {
+
+                    dispatch(clearInstructor());
+
+                } else {
+
+                    dispatch(setAuthError("sessionError"));
+
+                }
+
+            } finally {
+
+                if (active) {
+
+                    setCheckingSession(false);
+
+                }
+
+            }
+
+        }
+
+        restoreSession();
+
+        // Ignore old requests after component unmount
+        return () => {
+
+            active = false;
+
+        };
+
+    }, [dispatch]);
+
+    // Handle instructor logout
+    async function handleLogout() {
+
+        if (loggingOut) return;
+
+        setLoggingOut(true);
+
+        try {
+
+            await logoutInstructor();
+
+            dispatch(clearInstructor());
+
+            toast.success(t("logoutSuccess"));
+
+            navigate("/instructor/login", {
+                replace: true,
+            });
+
+        } catch (error) {
+
+            // Session may have already expired
+            if (error.response?.status === 401) {
+
+                dispatch(clearInstructor());
+
+                navigate("/instructor/login", {
+                    replace: true,
+                });
+
+            } else {
+
+                toast.error(t("logoutError"));
+
+            }
+
+        } finally {
+
+            setLoggingOut(false);
+
+        }
+
+    }
+
+    // Wait until the session check is complete
+    if (checkingSession || loggingOut) {
+
+        return (
+
+            <div className="grid min-h-dvh place-items-center">
+
+                <Loader />
+
+            </div>
+
+        );
+
+    }
+
+    // Determine authenticated instructor destination
+    const instructorDestination =
+
+        instructor?.status === "active" &&
+        instructor?.can_access_dashboard
+
+            ? "/instructor/dashboard"
+
+            : "/instructor/application";
+
     return (
+
         <Routes>
 
-            {/* Instructor Layout */}
-            <Route
-                element={
-                    <InstructorLayout destinations={destinations} />
-                }
-            >
+            {/* Authentication Routes */}
+            <Route element={<InstructorAuthLayout />}>
 
-                {/* Default instructor page */}
                 <Route
-                    index
-                    element={<Navigate to="dashboard" replace />}
+
+                    path="login"
+
+                    element={
+
+                        instructor
+
+                            ? <Navigate to={instructorDestination} replace />
+
+                            : <LoginPage />
+
+                    }
+
                 />
 
-                {/* Dashboard Page */}
                 <Route
-                    path="dashboard"
-                    element={<DashboardPage />}
+
+                    path="register"
+
+                    element={
+
+                        instructor
+
+                            ? <Navigate to={instructorDestination} replace />
+
+                            : <RegisterPage />
+
+                    }
+
+                />
+
+                {/* Temporary Application Status */}
+                <Route
+
+                    path="application"
+
+                    element={
+
+                        !instructor
+
+                            ? <Navigate to="/instructor/login" replace />
+
+                            : instructorDestination === "/instructor/dashboard"
+
+                                ? <Navigate to="/instructor/dashboard" replace />
+
+                                : <ApplicationStatusPage onLogout={handleLogout} />
+
+                    }
+
                 />
 
             </Route>
 
+            {/* Protected Instructor Routes */}
+            <Route element={<InstructorGuard />}>
+
+                <Route
+                    element={
+                        <InstructorLayout
+
+                            destinations={destinations}
+
+                            onLogout={handleLogout}
+
+                        />
+                    }
+                >
+
+                    <Route
+
+                        index
+
+                        element={<Navigate to="dashboard" replace />}
+
+                    />
+
+                    <Route
+
+                        path="dashboard"
+
+                        element={<DashboardPage />}
+
+                    />
+
+                    <Route path="categories" element={<CategoriesPage />} />
+                    <Route path="courses" element={<CoursesPage />} />
+                    <Route path="courses/create" element={<CreateCoursePage />} />
+                    <Route path="courses/:id" element={<CourseDetailsPage />} />
+                    <Route path="courses/:id/edit" element={<EditCoursePage />} />
+
+                </Route>
+
+            </Route>
+
         </Routes>
+
     );
+
 }
 
 export default InstructorRoutes;

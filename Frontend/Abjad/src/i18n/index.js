@@ -7,6 +7,10 @@ import enNavigation from "../locales/en/navigation.json";
 import enValidation from "../locales/en/validation.json";
 import enDashboard from "../locales/en/dashboard.json";
 import enAdminDashboard from "../locales/en/adminDashboard.json";
+import enInstructorAuth from "../locales/en/instructorAuth.json";
+import enCategories from "../locales/en/categories.json";
+import enCourses from "../locales/en/courses.json";
+import enManagement from "../locales/en/management.json";
 import enPublic from "../features/public/locales/en.json";
 
 // Arabic translations
@@ -15,6 +19,10 @@ import arNavigation from "../locales/ar/navigation.json";
 import arValidation from "../locales/ar/validation.json";
 import arDashboard from "../locales/ar/dashboard.json";
 import arAdminDashboard from "../locales/ar/adminDashboard.json";
+import arInstructorAuth from "../locales/ar/instructorAuth.json";
+import arCategories from "../locales/ar/categories.json";
+import arCourses from "../locales/ar/courses.json";
+import arManagement from "../locales/ar/management.json";
 import arPublic from "../features/public/locales/ar.json";
 
 const root = document.documentElement;
@@ -44,6 +52,10 @@ i18n.use(initReactI18next).init({
             validation: enValidation,
             dashboard: enDashboard,
             adminDashboard: enAdminDashboard,
+            instructorAuth: enInstructorAuth,
+            categories: enCategories,
+            courses: enCourses,
+            management: enManagement,
             public: enPublic,
         },
 
@@ -53,6 +65,10 @@ i18n.use(initReactI18next).init({
             validation: arValidation,
             dashboard: arDashboard,
             adminDashboard: arAdminDashboard,
+            instructorAuth: arInstructorAuth,
+            categories: arCategories,
+            courses: arCourses,
+            management: arManagement,
             public: arPublic,
         },
 
