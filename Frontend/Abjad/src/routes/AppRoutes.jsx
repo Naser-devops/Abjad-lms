@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+import HomePage from "../features/public/pages/HomePage";
 
 // Layouts
 import PublicLayout from "../layouts/PublicLayout";
@@ -18,17 +18,16 @@ const Preview = import.meta.env.DEV
 
 function AppRoutes() {
 
-    const { t } = useTranslation();
 
     return (
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout />}>
+            <Route element={<PublicLayout destinations={{ home: "/" }} />}>
 
                 <Route
                     index
-                    element={<h1>{t("system")}</h1>}
+                    element={<HomePage />}
                 />
 
             </Route>

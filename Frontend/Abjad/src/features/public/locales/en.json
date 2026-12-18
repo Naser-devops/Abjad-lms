@@ -1,0 +1,30 @@
+{
+  "hero": {
+    "eyebrow": "ABJAD · LEARN ARABIC",
+    "title": "From your first letter to your",
+    "highlight": "first conversation.",
+    "description": "Learn Arabic with video lessons, interactive exercises, and quizzes at your level.",
+    "courses": "Explore courses",
+    "categories": "See categories"
+  },
+  "learning": {
+    "title": "How you’ll learn",
+    "level": { "title": "Find your level", "description": "Start with a course suited to your Arabic." },
+    "lessons": { "title": "Watch lessons", "description": "Follow video lessons at your own pace." },
+    "practice": { "title": "Practice Arabic", "description": "Use exercises and quizzes to review what you learn." },
+    "progress": { "title": "Track your progress", "description": "See which lessons you’ve completed as you go." }
+  },
+  "courses": {
+    "featured": "Featured courses",
+    "latest": "Latest courses",
+    "empty": "No courses have been published yet.",
+    "error": "We couldn’t load the courses."
+  },
+  "categories": {
+    "title": "Browse categories",
+    "empty": "There are no categories to show yet.",
+    "error": "We couldn’t load the categories."
+  },
+  "instructors": { "title": "Meet the instructors" },
+  "retry": "Try again"
+}
