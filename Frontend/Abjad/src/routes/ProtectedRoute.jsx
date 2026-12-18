@@ -15,6 +15,9 @@ export default function ProtectedRoute({ role }) {
   if (session.status === 'checkError') {
     return <main className="wrap py-8"><GeneralError message={t('sessionCheckError')} onRetry={() => dispatch(sessionCheckStarted())} /></main>
   }
+  if (role === 'admin' && ['guest', 'expired'].includes(session.status)) {
+    return <Navigate to="/admin/login" replace state={{ expired: session.status === 'expired' }} />
+  }
   if (session.status === 'expired') return <Navigate to="/session-expired" replace state={{ from: pathname, role }} />
   if (session.status === 'denied') return <Navigate to="/access-denied" replace />
   if (session.status !== 'authenticated') return <Navigate to="/login" replace state={{ from: pathname, role }} />

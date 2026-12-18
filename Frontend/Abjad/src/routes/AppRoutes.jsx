@@ -28,7 +28,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import Loader from "../components/feedback/Loader";
 
 const AdminLoginPage = lazy(() => import("../features/admin/login/pages/AdminLoginPage"));
-const AdminRoutes = import.meta.env.DEV ? lazy(() => import("./AdminRoutes")) : null;
+const AdminRoutes = lazy(() => import("./AdminRoutes"));
 
 const AccountPage = lazy(() => import("../features/auth/pages/AccountPage"));
 const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
@@ -59,8 +59,6 @@ function AppRoutes() {
         <Suspense fallback={<Loader />}>
         <Routes>
 
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-
             {/* Public Routes */}
             <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
 
@@ -87,6 +85,7 @@ function AppRoutes() {
 
             <Route element={<AuthLayout />}>
                 <Route element={<GuestRoute />}>
+                    <Route path="/admin/login" element={<AdminLoginPage />} />
                     <Route path="login" element={<AccountPage key="login" />} />
                     <Route path="register" element={<AccountPage key="register" registration />} />
                 </Route>
@@ -105,10 +104,9 @@ function AppRoutes() {
                 </Route>
             </Route>
 
-            {/* Admin pages are currently in development. */}
-            {AdminRoutes && (
+            <Route element={<ProtectedRoute role="admin" />}>
                 <Route path="/admin/*" element={<AdminRoutes />} />
-            )}
+            </Route>
 
             {/* Design System Preview */}
             {Preview && (

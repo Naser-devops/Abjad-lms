@@ -28,7 +28,7 @@ function DashboardCharts({ data }) {
                     : []
 
                 return (
-                    <div key={key} className="rounded-xl border border-border bg-card p-5">
+                    <div key={key} className="min-w-0 rounded-xl border border-border bg-surface p-5">
                         <h3 className="mb-4 text-lg font-semibold text-heading">{t(title)}</h3>
                         {points.length ? (
                             <div className="h-72">
@@ -39,7 +39,7 @@ function DashboardCharts({ data }) {
                                         <YAxis allowDecimals={false} />
                                         <Tooltip />
                                         <Line type="monotone" dataKey="total" name={t('count')}
-                                            stroke="#6366f1" strokeWidth={2} />
+                                            stroke="var(--color-primary)" strokeWidth={2} />
                                     </LineChart>
                                 </ResponsiveContainer>
                             </div>

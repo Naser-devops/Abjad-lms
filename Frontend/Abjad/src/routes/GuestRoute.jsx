@@ -17,6 +17,7 @@ export default function GuestRoute() {
     return <GeneralError message={t('sessionCheckError')} onRetry={() => dispatch(sessionCheckStarted())} />
   }
   if (status === 'authenticated') {
+    if (role === 'admin') return <Navigate to="/admin/dashboard" replace />
     if (role === 'instructor') return <Navigate to="/instructor" replace />
     if (role === 'student') {
       return <Navigate to="/student/placement" replace state={{ course: courseReturnPath(location.state?.from) }} />
