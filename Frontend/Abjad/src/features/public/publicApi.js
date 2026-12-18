@@ -60,6 +60,14 @@ export async function getCourseCatalog(params, signal) {
   return response.data.data
 }
 
+export async function getPublicPlans(page, signal) {
+  const response = await publicApi.get('/plans', {
+    params: { page, per_page: 6 },
+    signal,
+  })
+  return response.data.data
+}
+
 export async function getCourseFilterOptions(path, signal) {
   const items = []
   let page = 1

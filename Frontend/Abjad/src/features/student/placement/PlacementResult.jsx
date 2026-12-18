@@ -1,11 +1,14 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Award, ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import Card from '../../../components/common/Card'
 import CourseCard from '../../public/components/CourseCard'
+import { courseReturnPath } from '../../auth/courseReturnPath'
 
 export default function PlacementResult({ result }) {
   const { t } = useTranslation('placement', { lng: 'ar' })
+  const { state } = useLocation()
+  const coursePath = courseReturnPath(state?.course)
   const format = new Intl.NumberFormat('ar', { maximumFractionDigits: 2, numberingSystem: 'latn' })
   const count = result.correct_answers_count
   const courses = result.recommended_courses ?? []
@@ -22,6 +25,11 @@ export default function PlacementResult({ result }) {
         {count != null && <p>{t('result.correct', { correct: format.format(count) })}</p>}
         {result.attempt?.score != null && <p className="text-muted">{t('result.score', { score: format.format(result.attempt.score) })}</p>}
         <p className="max-w-md text-sm text-muted">{t('result.saved')}</p>
+        {coursePath && (
+          <Link to={coursePath} className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline">
+            {t('result.returnCourse')} <ArrowRight size={18} className="rtl:rotate-180" aria-hidden="true" />
+          </Link>
+        )}
       </Card>
 
       <section className="grid gap-4" aria-labelledby="placement-recommendations">

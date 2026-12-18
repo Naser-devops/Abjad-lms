@@ -8,6 +8,7 @@ import Input from '../../../components/forms/Input'
 import Select from '../../../components/forms/Select'
 import { registerAccount, signIn } from '../authApi'
 import { rememberSessionRole, signedIn } from '../authSlice'
+import { courseReturnPath } from '../courseReturnPath'
 
 export default function AccountPage({ registration = false }) {
   const { t } = useTranslation('auth')
@@ -22,7 +23,7 @@ export default function AccountPage({ registration = false }) {
   const [message, setMessage] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const displayError = field => fieldErrors[field] ? t('fields.' + field + 'Error') : undefined
-  const hasReturn = location.state?.from === '/student/placement'
+  const returnPath = courseReturnPath(location.state?.from)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -50,7 +51,7 @@ export default function AccountPage({ registration = false }) {
         await registerAccount(role, { name, email, password, password_confirmation: confirmation })
         navigate('/login', {
           replace: true,
-          state: { registered: true, email, role, from: hasReturn ? '/student/placement' : undefined },
+          state: { registered: true, email, role, from: returnPath },
         })
       } else {
         const session = await signIn({ email, password, role })
@@ -101,7 +102,7 @@ export default function AccountPage({ registration = false }) {
         <Button type="submit" loading={busy} fullWidth>{t(registration ? 'register' : 'login')}</Button>
       </form>
       <div className="flex flex-wrap gap-x-3 gap-y-2 text-sm">
-        <Link to={registration ? '/login' : '/register'} state={{ role, from: hasReturn ? '/student/placement' : undefined }}
+        <Link to={registration ? '/login' : '/register'} state={{ role, from: returnPath }}
           className="font-semibold text-primary hover:underline">
           {t(registration ? 'existingAccount' : 'needAccount')}
         </Link>
