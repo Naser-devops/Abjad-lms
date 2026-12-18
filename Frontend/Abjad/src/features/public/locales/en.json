@@ -210,6 +210,10 @@
     "title": "Access denied",
     "description": "You don’t have permission to view this page."
   },
+  "maintenance": {
+    "title": "Website maintenance",
+    "description": "Abjad is temporarily unavailable while we carry out maintenance. Please try again shortly."
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }
