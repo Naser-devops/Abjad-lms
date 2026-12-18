@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import api from '../../../api/axios'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink } from 'lucide-react'
 import { getLesson } from '../api/coursePlayer'
@@ -7,11 +8,61 @@ import Button from '../../../components/common/Button'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 
-export default function LessonVideo({ courseId, lesson, children }) {
+// Playback still works through the iframe if the optional analytics API is blocked.
+function usePlaybackTime(frame, videoId, enrollmentId, lessonId) {
+  useEffect(() => {
+    if (!videoId || !enrollmentId || !frame.current) return
+    const iframe = frame.current
+    const src = 'https://www.youtube.com/iframe_api'
+    if (!window.YT?.Player && !document.querySelector('script[src="' + src + '"]')) {
+      const script = document.createElement('script')
+      script.src = src
+      script.async = true
+      document.head.appendChild(script)
+    }
+
+    let player
+    let ticks = 0
+    let playingSince = null
+    let pending = 0
+    const url = '/api/student/enrollments/' + enrollmentId + '/lessons/' + lessonId + '/watch'
+    function flush() {
+      const seconds = Math.min(30, Math.floor(pending / 1000))
+      if (seconds < 1) return
+      pending -= seconds * 1000
+      // A missing sample must never block playback or mark the lesson complete.
+      api.post(url, { seconds }).catch(() => {})
+    }
+    function sample(playing) {
+      const now = performance.now()
+      if (playingSince !== null) pending += Math.min(2000, now - playingSince)
+      playingSince = playing ? now : null
+      if (!playing || pending >= 15000) flush()
+    }
+    const timer = setInterval(() => {
+      if (!player && window.YT?.Player) {
+        player = new window.YT.Player(iframe, {
+          events: { onStateChange: event => sample(event.data === 1) },
+        })
+      }
+      if (!player && ++ticks >= 30) clearInterval(timer)
+      if (player?.getPlayerState) sample(player.getPlayerState() === 1)
+    }, 1000)
+    return () => {
+      clearInterval(timer)
+      sample(false)
+      player?.destroy?.()
+    }
+  }, [frame, videoId, enrollmentId, lessonId])
+}
+
+export default function LessonVideo({ courseId, enrollmentId, lesson, children }) {
+  const frame = useRef(null)
   const { t } = useTranslation()
   const [videoId, setVideoId] = useState('')
   const [errorKey, setErrorKey] = useState('')
   const [attempt, setAttempt] = useState(0)
+  usePlaybackTime(frame, videoId, enrollmentId, lesson.id)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -76,7 +127,8 @@ export default function LessonVideo({ courseId, lesson, children }) {
       <iframe
         className="block aspect-video min-h-[200px] w-full rounded-md border-0 bg-sidebar"
         title={lesson.title}
-        src={'https://www.youtube.com/embed/' + videoId}
+        ref={frame}
+        src={'https://www.youtube.com/embed/' + videoId + '?enablejsapi=1&origin=' + encodeURIComponent(window.location.origin)}
         referrerPolicy="strict-origin-when-cross-origin"
         allow="encrypted-media; picture-in-picture"
         allowFullScreen
