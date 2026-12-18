@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import HomePage from "../features/public/pages/HomePage";
 import CoursesPage from "../features/public/pages/CoursesPage";
+import CourseDetailsPage from "../features/public/pages/CourseDetailsPage";
 import HomeFooterLinks from "../features/public/components/HomeFooterLinks";
 
 // Layouts
@@ -32,6 +33,7 @@ function AppRoutes() {
                     element={<HomePage />}
                 />
                 <Route path="courses" element={<CoursesPage />} />
+                <Route path="courses/:courseId" element={<CourseDetailsPage />} />
 
             </Route>
 

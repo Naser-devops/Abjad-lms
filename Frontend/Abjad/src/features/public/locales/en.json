@@ -43,6 +43,23 @@
     "filterError": "We couldn’t load the category and level filters.",
     "firstPage": "Go to the first page"
   },
+  "details": {
+    "title": "Course details",
+    "view": "View course",
+    "viewNamed": "View course: {{title}}",
+    "instructor": "Instructor",
+    "lessons": "Course outline",
+    "reviews": "Student reviews",
+    "average": "Average course rating {{rating}} out of 5",
+    "courseRating": "{{rating}} out of 5",
+    "student": "Student",
+    "noLessons": "No lessons are listed for this course yet.",
+    "noReviews": "This course has no reviews yet.",
+    "missing": "This course is unavailable.",
+    "error": "We couldn’t load the course details.",
+    "sectionError": "We couldn’t load this section.",
+    "back": "Browse courses"
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }

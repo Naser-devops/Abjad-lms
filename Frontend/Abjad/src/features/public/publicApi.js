@@ -1,11 +1,39 @@
 import axios from 'axios'
 
 const defaultApiUrl = import.meta.env.DEV ? 'http://localhost:8000/api' : '/api'
+const apiUrl = import.meta.env.VITE_API_URL || defaultApiUrl
 const publicApi = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || defaultApiUrl,
+  baseURL: apiUrl,
   timeout: 10000,
   headers: { Accept: 'application/json' },
 })
+
+export async function getCourseDetails(courseId, signal) {
+  const response = await publicApi.get('/courses/' + encodeURIComponent(courseId), { signal })
+  return response.data.data
+}
+
+export async function getCourseSection(courseId, section, page, signal) {
+  const response = await publicApi.get('/courses/' + encodeURIComponent(courseId) + '/' + section, {
+    params: { page, per_page: 8 },
+    signal,
+  })
+  return response.data
+}
+
+export function getCourseThumbnail(path) {
+  if (!path) return null
+
+  try {
+    const api = new URL(apiUrl, window.location.origin)
+    const storage = path.startsWith('storage/') || path.startsWith('/') ? '/' : '/storage/'
+    const url = new URL(storage + path.replace(/^\//, ''), api.origin)
+    const thumbnail = /^[a-z][a-z\d+.-]*:/i.test(path) ? new URL(path) : url
+    return ['http:', 'https:'].includes(thumbnail.protocol) ? thumbnail.href : null
+  } catch {
+    return null
+  }
+}
 
 export async function getPublicCourses() {
   const response = await publicApi.get('/courses', {
