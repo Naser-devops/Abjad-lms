@@ -1,15 +1,29 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import { Provider } from 'react-redux'
-import './index.css'
-import './i18n'
-import App from './App.jsx'
-import { store } from './app/store'
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <Provider store={store}>
-      <App />
-    </Provider>
-  </StrictMode>,
-)
+// Redux
+import { Provider } from "react-redux";
+import { store } from "./app/store";
+
+// Global Styles
+import "./index.css";
+
+// Localization
+import "./i18n";
+
+// Main App
+import App from "./App.jsx";
+
+createRoot(document.getElementById("root")).render(
+
+    <StrictMode>
+
+        <Provider store={store}>
+
+            <App />
+
+        </Provider>
+
+    </StrictMode>
+
+);

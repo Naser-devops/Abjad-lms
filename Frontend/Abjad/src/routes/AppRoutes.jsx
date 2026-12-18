@@ -89,12 +89,13 @@ function AppRoutes() {
             </Route>
 
             {/* Temporary instructor UI during development */}
-            {import.meta.env.DEV && (
-                <Route
-                    path="/instructor/*"
-                    element={<InstructorRoutes />}
-                />
-            )}
+            <Route
+
+                path="/instructor/*"
+
+                element={<InstructorRoutes />}
+
+            />
 
             {/* Design System Preview */}
             {Preview && (
