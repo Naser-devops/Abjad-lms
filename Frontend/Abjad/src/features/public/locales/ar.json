@@ -206,6 +206,10 @@
   "generalError": {
     "title": "حدث خطأ"
   },
+  "accessDenied": {
+    "title": "الوصول مرفوض",
+    "description": "ما عندك صلاحية لعرض هذه الصفحة."
+  },
   "footer": { "links": "روابط تذييل الصفحة" },
   "retry": "حاول مجددًا"
 }

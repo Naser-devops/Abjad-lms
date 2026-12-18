@@ -10,6 +10,7 @@ import FaqPage from "../features/public/pages/FaqPage";
 import PrivacyPage from "../features/public/pages/PrivacyPage";
 import TermsPage from "../features/public/pages/TermsPage";
 import NotFoundPage from "../features/public/pages/NotFoundPage";
+import AccessDeniedPage from "../features/public/pages/AccessDeniedPage";
 import HomeFooterLinks from "../features/public/components/HomeFooterLinks";
 
 // Layouts
@@ -47,6 +48,7 @@ function AppRoutes() {
                 <Route path="faq" element={<FaqPage />} />
                 <Route path="privacy-policy" element={<PrivacyPage />} />
                 <Route path="terms-and-conditions" element={<TermsPage />} />
+                <Route path="access-denied" element={<AccessDeniedPage />} />
                 <Route path="*" element={<NotFoundPage />} />
 
             </Route>

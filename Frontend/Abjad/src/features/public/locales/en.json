@@ -206,6 +206,10 @@
   "generalError": {
     "title": "Something went wrong"
   },
+  "accessDenied": {
+    "title": "Access denied",
+    "description": "You don’t have permission to view this page."
+  },
   "footer": { "links": "Footer links" },
   "retry": "Try again"
 }
