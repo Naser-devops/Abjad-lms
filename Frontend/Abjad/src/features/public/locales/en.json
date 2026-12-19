@@ -150,38 +150,45 @@
       }
     }
   },
+  "policyLastUpdated": "Last updated",
   "privacy": {
     "title": "Privacy policy",
-    "draft": "Draft for team review",
-    "intro": "This draft describes how information is used in Abjad’s current features. It is pending team approval.",
+    "intro": "This policy explains what information Abjad collects, how we use it, and how to contact us about your data.",
     "contents": "On this page",
     "sections": {
       "account": {
         "title": "Account and learning information",
-        "body": "Account information includes your name and email address. Abjad’s learning features use records such as course enrolments, completed lessons, quiz attempts, and reviews you submit."
+        "body": "We collect your name, email address, and any profile details you provide. When you use Abjad, we keep records of course enrolments, completed lessons, placement and quiz attempts, reviews, and subscription requests."
       },
       "purpose": {
         "title": "How the platform uses this information",
-        "body": "Abjad uses account information to sign you in and give you access to the features for your role. Learning records support features such as your course list, progress, and quiz results."
+        "body": "We use this information to sign you in, manage access to courses, show your progress and results, review subscription requests, and respond to support enquiries."
+      },
+      "google": {
+        "title": "Sign-in with Google",
+        "body": "If you choose Google sign-in, Google provides your name, verified email address, and an account identifier. Abjad stores them with your account to create your profile and recognise you on future sign-ins."
       },
       "browser": {
         "title": "Cookies and browser storage",
-        "body": "Abjad uses session cookies for sign-in and stores preferences, such as language and theme, in your browser so it can remember them between visits."
+        "body": "Abjad uses session cookies to keep you signed in and stores preferences such as your language and theme in your browser. Clearing cookies signs you out, and clearing site storage resets saved preferences."
       },
-      "review": {
-        "title": "Details still under review",
-        "body": "The team still needs to confirm how long information is kept, which external services receive data, and how users can submit requests about their information."
+      "sharing": {
+        "title": "Public content and external services",
+        "body": "Reviews on published courses can be visible to visitors along with your display name and profile image. Embedded YouTube lessons connect to YouTube when loaded. If you use the AI tutor, the text of your message and the conversation history supplied with it are sent to Google Gemini to generate a reply."
+      },
+      "retention": {
+        "title": "Keeping your information",
+        "body": "We keep account and learning records to provide your account and show your progress. How long records are needed depends on their purpose, such as ongoing access or resolving a support request."
       },
       "contact": {
         "title": "Questions about privacy",
-        "body": "See the contact page for the current ways to get in touch with Abjad. The team will confirm a channel for privacy requests before approving this policy."
+        "body": "Use the contact page to ask about your information or request access, a correction, or deletion. You can also update available profile details from your account settings."
       }
     }
   },
   "terms": {
     "title": "Terms and conditions",
-    "draft": "Draft for team review",
-    "intro": "These proposed terms cover using Abjad to learn and teach Arabic. They are pending team approval.",
+    "intro": "These terms apply when you browse Abjad, create an account, or use the platform to learn or teach Arabic.",
     "contents": "On this page",
     "sections": {
       "access": {
@@ -202,11 +209,15 @@
       },
       "paid": {
         "title": "Subscriptions and payments",
-        "body": "Pricing, renewal, cancellation, and refund terms are still under review. The team will confirm how these terms apply before offering paid access under these terms."
+        "body": "Some courses require an active subscription and an appropriate Arabic level. Review the price, currency, and billing period shown for the plan. A subscription request is reviewed before activation. Submitting a request does not charge you or activate access, and plans requested this way do not renew automatically."
       },
       "privacy": {
         "title": "Privacy",
-        "body": "See the proposed privacy policy for information about account and learning records, session cookies, and preferences stored in your browser."
+        "body": "The privacy policy explains how Abjad uses account and learning records, what happens when you sign in with Google, and how to contact us about your information."
+      },
+      "changes": {
+        "title": "Platform availability and changes",
+        "body": "Courses and features may change or be briefly unavailable during maintenance. If these terms change, we will post the updated version here with a new date."
       },
       "contact": {
         "title": "Questions about these terms",

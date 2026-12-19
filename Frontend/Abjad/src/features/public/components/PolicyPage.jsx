@@ -1,12 +1,15 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import Badge from '../../../components/common/Badge'
 import Card from '../../../components/common/Card'
 
+const updatedOn = '2026-12-19'
+
 export default function PolicyPage({ policy, sections, sectionLinks = {} }) {
-  const { t } = useTranslation('public')
+  const { t, i18n } = useTranslation('public')
   const policyText = t(policy, { returnObjects: true })
+  const updatedDate = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long', timeZone: 'UTC' })
+    .format(new Date(updatedOn))
 
   useEffect(() => {
     if (!window.location.hash) window.scrollTo(0, 0)
@@ -15,9 +18,11 @@ export default function PolicyPage({ policy, sections, sectionLinks = {} }) {
   return (
     <div className="grid gap-6 pb-8 sm:gap-8">
       <header className="rounded-xl bg-(image:--gradient-reading) px-6 py-10 text-(--paper) sm:px-10 sm:py-14 lg:px-14">
-        <Badge tone="warning">{policyText.draft}</Badge>
-        <h1 className="mt-4 text-3xl text-(--paper) sm:text-5xl">{policyText.title}</h1>
+        <h1 className="text-3xl text-(--paper) sm:text-5xl">{policyText.title}</h1>
         <p className="mt-4 max-w-2xl sm:text-lg">{policyText.intro}</p>
+        <p className="mt-3 text-sm">
+          {t('policyLastUpdated')} <time dateTime={updatedOn}>{updatedDate}</time>
+        </p>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_3fr]">
