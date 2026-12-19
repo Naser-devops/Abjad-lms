@@ -76,7 +76,7 @@ export async function textToSpeechBlob(text) {
     const pcm = Uint8Array.from(atob(inline.data), (c) => c.charCodeAt(0));
     return pcmToWavBlob(pcm, rate);
   } catch (err) {
-    if (err.name === "AbortError") throw new Error("TTS timed out");
+    if (err.name === "AbortError") throw new Error("TTS timed out", { cause: err });
     throw err;
   } finally {
     clearTimeout(timer);
