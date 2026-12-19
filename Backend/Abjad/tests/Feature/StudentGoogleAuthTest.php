@@ -6,6 +6,8 @@ use App\Models\Level;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Tests\TestCase;
 
 class StudentGoogleAuthTest extends TestCase
@@ -73,6 +75,17 @@ class StudentGoogleAuthTest extends TestCase
 
         $this->get('/api/student/google/redirect?page=register')
             ->assertRedirect(self::FRONTEND.'/register?google=unavailable');
+    }
+
+    public function test_browser_oauth_routes_use_one_session_middleware_stack(): void
+    {
+        foreach (['redirect', 'callback'] as $path) {
+            $route = Route::getRoutes()->match(\Illuminate\Http\Request::create('/api/student/google/'.$path));
+            $middleware = Route::gatherRouteMiddleware($route);
+
+            $this->assertContains(\Illuminate\Session\Middleware\StartSession::class, $middleware);
+            $this->assertNotContains(EnsureFrontendRequestsAreStateful::class, $middleware);
+        }
     }
 
     private function beginGoogle(string $url = '/api/student/google/redirect'): string

@@ -36,10 +36,14 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 // Laravel adds the /api prefix. Sanctum adds sessions and CSRF for the React SPA.
 Route::group([], function () {
     Route::post('register/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1,student-registration');
-    Route::get('student/google/redirect', [StudentGoogleAuthController::class, 'redirect'])
-        ->middleware(['web', 'throttle:10,1,student-google-oauth']);
-    Route::get('student/google/callback', [StudentGoogleAuthController::class, 'callback'])
-        ->middleware(['web', 'throttle:10,1,student-google-oauth']);
+    // OAuth browser redirects get their session from the web middleware.
+    Route::prefix('student/google')
+        ->middleware(['web', 'throttle:10,1,student-google-oauth'])
+        ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+        ->group(function () {
+            Route::get('redirect', [StudentGoogleAuthController::class, 'redirect']);
+            Route::get('callback', [StudentGoogleAuthController::class, 'callback']);
+        });
     /*
     |--------------------------------------------------------------------------
     | 01. Instructor Dashboard - Authentication
