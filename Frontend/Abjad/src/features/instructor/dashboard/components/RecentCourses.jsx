@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 
 import { BookOpen, ChevronRight } from "lucide-react";
 
+import ContentImage from "../../ContentImage";
+import getImageUrl from "../../../../utils/getImageUrl";
 import Card from "../../../../components/common/Card";
 
 import Badge from "../../../../components/common/Badge";
@@ -67,12 +69,8 @@ function RecentCourses({
                             className="flex flex-wrap items-center gap-3 py-4"
                         >
 
-                            {/* Course icon */}
-                            <div className="rounded-md bg-surface-hover p-3 text-primary">
-
-                                <BookOpen size={22} />
-
-                            </div>
+                            {/* Course thumbnail */}
+                            <ContentImage src={getImageUrl(course.thumbnail)} className="h-14 w-20 shrink-0" />
 
                             {/* Course title */}
                             <div className="min-w-0 flex-1">

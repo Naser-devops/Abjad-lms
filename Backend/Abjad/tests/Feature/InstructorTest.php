@@ -362,11 +362,16 @@ class InstructorTest extends TestCase
     public function test_question_edits_nested_attempt_access_and_quiz_deletion(): void
     {
         $this->approve();
-        $base = '/api/instructor/courses/'.$this->course()->id.'/quizzes';
+        $course = $this->course();
+        $lesson = $course->lessons()->create(['title' => 'Lesson', 'duration_seconds' => 60, 'video_url' => 'https://youtu.be/abcdefghijk', 'sort_order' => 1]);
+        $base = '/api/instructor/courses/'.$course->id.'/quizzes';
         $first = $this->postJson($base, ['title' => 'First'])->assertCreated()->json('data.id');
-        $second = $this->postJson($base, ['title' => 'Second'])->assertCreated()->json('data.id');
+        $this->postJson($base, ['title' => 'Duplicate'])->assertConflict();
+        $second = $this->postJson($base, ['title' => 'Second', 'type' => 'lesson', 'lesson_id' => $lesson->id])->assertCreated()->json('data.id');
+        $this->postJson($base, ['title' => 'Duplicate lesson', 'type' => 'lesson', 'lesson_id' => $lesson->id])->assertConflict();
         $url = $base.'/'.$first;
-        $this->patchJson($url, ['passing_score' => 72, 'max_attempts' => 2, 'time_limit_minutes' => 10])->assertOk();
+        $this->patchJson($url, ['passing_score' => 72, 'max_attempts' => 2, 'time_limit_minutes' => 10])->assertUnprocessable();
+        $this->patchJson($url, ['passing_score' => 80])->assertOk()->assertJsonPath('data.passing_score', '80.00')->assertJsonPath('data.max_attempts', null)->assertJsonPath('data.time_limit_minutes', null);
         $id = $this->postJson($url.'/questions', ['question_text' => 'Pick', 'question_type' => 'mcq', 'options' => ['A', 'B'], 'correct_answer' => ['value' => 'A']])->assertCreated()->json('data.id');
         $this->patchJson($url.'/questions/'.$id, ['options' => ['B', 'C']])->assertUnprocessable();
         $this->patchJson($url.'/questions/'.$id, ['points' => 3])->assertJsonPath('data.points', 3);
@@ -377,6 +382,85 @@ class InstructorTest extends TestCase
         $this->getJson($url.'/attempts/'.$attempt->id)->assertNotFound();
         $this->deleteJson($url)->assertNoContent();
         $this->getJson($url)->assertNotFound();
+    }
+
+    public function test_grade_adjustment_preserves_attempt_and_audit_history(): void
+    {
+        $this->approve();
+        $course = $this->course();
+        $student = User::factory()->create();
+        $course->users()->attach($student);
+        $base = '/api/instructor/courses/'.$course->id.'/quizzes';
+        $quiz = Quiz::findOrFail($this->postJson($base, ['title' => 'Exam'])->assertCreated()->json('data.id'));
+        $attempt = $quiz->quizAttempts()->make(['answers' => [['question_id' => 1, 'value' => 'A']]]);
+        $attempt->forceFill(['user_id' => $student->id, 'score' => 70, 'is_passed' => false, 'submitted_at' => now()])->save();
+        $url = $base.'/'.$quiz->id.'/attempts/'.$attempt->id.'/grade';
+        $this->patchJson($url, ['score' => 90])->assertUnprocessable();
+        $this->patchJson($url, ['score' => 90, 'reason' => 'Rechecked answer'])->assertOk()->assertJsonPath('data.is_passed', true);
+        $this->assertDatabaseHas('quiz_attempt_grade_changes', ['quiz_attempt_id' => $attempt->id, 'previous_score' => 70, 'new_score' => 90, 'reason' => 'Rechecked answer']);
+        $this->assertSame($attempt->answers, $attempt->fresh()->answers);
+        $this->patchJson($url, ['score' => 75, 'reason' => 'Corrected again'])->assertOk()->assertJsonPath('data.is_passed', false);
+        $this->assertDatabaseCount('quiz_attempt_grade_changes', 2);
+        $this->deleteJson('/api/instructor/courses/'.$course->id.'/enrollments/'.$course->enrollments()->first()->id)->assertConflict();
+    }
+
+    public function test_instructor_enrollment_requires_roster_and_subscription(): void
+    {
+        $this->approve();
+        $existing = $this->course();
+        $target = $this->course();
+        $target->forceFill(['status' => 'published'])->save();
+        $target->lessons()->create(['title' => 'Lesson', 'duration_seconds' => 60, 'video_url' => 'https://youtu.be/abcdefghijk', 'sort_order' => 1]);
+        $student = User::factory()->create();
+        $existing->users()->attach($student);
+        $url = '/api/instructor/courses/'.$target->id.'/enrollments';
+        $this->postJson($url, ['student_id' => User::factory()->create()->id])->assertNotFound();
+        $this->postJson($url, ['student_id' => $student->id])->assertForbidden();
+        $plan = new \App\Models\SubscriptionPlan(['name' => 'Monthly', 'billing_cycle' => 'monthly']);
+        $plan->price = 10;
+        $plan->save();
+        $subscription = new \App\Models\Subscription;
+        $subscription->forceFill(['plan_id' => $plan->id, 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth(), 'status' => 'active']);
+        $student->subscriptions()->save($subscription);
+        $enrollment = $this->postJson($url, ['student_id' => $student->id])->assertCreated()->json('data.id');
+        $this->postJson($url, ['student_id' => $student->id])->assertConflict();
+        $this->deleteJson($url.'/'.$enrollment)->assertNoContent();
+        $this->assertDatabaseMissing('enrollments', ['id' => $enrollment]);
+    }
+
+    public function test_level_exam_requires_completion_and_promotes_only_after_pass(): void
+    {
+        $this->approve();
+        $course = $this->course();
+        $course->forceFill(['status' => 'published'])->save();
+        $course->lessons()->create(['title' => 'Lesson', 'duration_seconds' => 60, 'video_url' => 'https://youtu.be/abcdefghijk', 'sort_order' => 1]);
+        $next = Level::create(['name' => 'Intermediate', 'sort_order' => 2]);
+        $student = User::factory()->create(['level_id' => $course->level_id])->refresh();
+        $course->users()->attach($student);
+        $quiz = new Quiz(['title' => 'Level exam']);
+        $quiz->forceFill(['type' => 'level', 'level_id' => $course->level_id, 'status' => 'published', 'passing_score' => 80])->save();
+        $question = $quiz->questions()->make(['question_text' => 'Pick A', 'question_type' => 'mcq', 'options' => ['A', 'B'], 'sort_order' => 1]);
+        $question->forceFill(['correct_answer' => ['value' => 'A'], 'points' => 1])->save();
+        Auth::forgetGuards();
+        $this->actingAs($student, 'student');
+        $url = '/api/student/level-exam';
+        $this->getJson($url)->assertOk()->assertJsonPath('data.reason', 'courses');
+        $course->enrollments()->where('user_id', $student->id)->update(['status' => 'completed']);
+        $this->getJson($url)->assertJsonPath('data.reason', 'subscription');
+        $plan = new \App\Models\SubscriptionPlan(['name' => 'Monthly', 'billing_cycle' => 'monthly']);
+        $plan->price = 10;
+        $plan->save();
+        $subscription = new \App\Models\Subscription;
+        $subscription->forceFill(['plan_id' => $plan->id, 'starts_at' => now()->subDay(), 'ends_at' => now()->addMonth(), 'status' => 'active']);
+        $student->subscriptions()->save($subscription);
+        $this->getJson($url)->assertJsonPath('data.eligible', true)->assertJsonMissingPath('data.exam.questions.0.correct_answer');
+        $payload = ['quiz_id' => $quiz->id, 'answers' => [['question_id' => $question->id, 'value' => 'B']]];
+        $this->postJson($url.'/submit', $payload)->assertCreated()->assertJsonPath('data.is_passed', false);
+        $this->assertEquals($course->level_id, $student->fresh()->level_id);
+        $payload['answers'][0]['value'] = 'A';
+        $this->postJson($url.'/submit', $payload)->assertCreated()->assertJsonPath('data.is_passed', true);
+        $this->assertEquals($next->id, $student->fresh()->level_id);
+        $this->assertDatabaseCount('quiz_attempts', 2);
     }
 
     public function test_dashboard_cohorts_dates_and_csv_isolation(): void

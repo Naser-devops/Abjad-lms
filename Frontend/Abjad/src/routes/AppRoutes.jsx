@@ -40,6 +40,7 @@ const MyCoursesPage = lazy(() => import("../features/student/pages/MyCoursesPage
 const CoursePlayerPage = lazy(() => import("../features/student/pages/CoursePlayerPage"));
 const PlacementTestPage = lazy(() => import("../features/student/pages/PlacementTestPage"));
 const PlacementResultPage = lazy(() => import("../features/student/pages/PlacementResultPage"));
+const LevelExamPage = lazy(() => import("../features/student/pages/LevelExamPage"));
 const MyQuizzesPage = lazy(() => import("../features/student/pages/MyQuizzesPage"));
 const TakeQuizPage = lazy(() => import("../features/student/pages/TakeQuizPage"));
 const QuizResultsPage = lazy(() => import("../features/student/pages/QuizResultsPage"));
@@ -56,6 +57,7 @@ const studentDestinations = {
     courses: "/student/my-courses",
     placement: "/student/placement-test",
     myQuizzes: "/student/quizzes",
+    levelExam: "/student/level-exam",
     profile: "/student/profile",
     subscriptions: "/student/subscription",
     payments: "/student/payments",
@@ -119,6 +121,7 @@ function AppRoutes() {
                     <Route path="placement-test" element={<PlacementTestPage />} />
                     <Route path="placement-test/result" element={<PlacementResultPage />} />
                     <Route path="quizzes" element={<MyQuizzesPage />} />
+                    <Route path="level-exam" element={<LevelExamPage />} />
                     <Route path="courses/:courseId/quizzes/:quizId" element={<TakeQuizPage />} />
                     <Route path="courses/:courseId/quizzes/:quizId/results" element={<QuizResultsPage />} />
                     <Route path="profile" element={<StudentProfilePage />} />

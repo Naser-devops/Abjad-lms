@@ -16,6 +16,8 @@ import courseReducer from "../features/instructor/courses/courseSlice";
 import lessonReducer from "../features/instructor/lessons/lessonSlice";
 import exerciseReducer from "../features/instructor/exercises/exerciseSlice";
 
+import managementReducer from "../features/instructor/management/managementSlice";
+
 // Global Redux Store
 export const store = configureStore({
 
@@ -34,6 +36,7 @@ export const store = configureStore({
         instructorCourses: courseReducer,
         instructorLessons: lessonReducer,
         instructorExercises: exerciseReducer,
+        instructorManagement: managementReducer,
 
     },
 

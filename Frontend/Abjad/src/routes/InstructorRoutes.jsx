@@ -20,7 +20,17 @@ import Loader from "../components/feedback/Loader";
 // Authentication Pages
 import LoginPage from "../features/auth/instructor/pages/LoginPage";
 import RegisterPage from "../features/auth/instructor/pages/RegisterPage";
-import ApplicationStatusPage from "../features/auth/instructor/pages/ApplicationStatusPage";
+import QuizzesPage from "../features/instructor/management/QuizzesPage";
+import QuizDetailsPage from "../features/instructor/management/QuizDetailsPage";
+import StudentsPage from "../features/instructor/management/StudentsPage";
+import StudentDetailsPage from "../features/instructor/management/StudentDetailsPage";
+import ReviewsPage from "../features/instructor/management/ReviewsPage";
+import ReportsPage from "../features/instructor/management/ReportsPage";
+import NotificationsPage from "../features/instructor/management/NotificationsPage";
+import ProfilePage from "../features/instructor/management/ProfilePage";
+import ApplicationPage from "../features/instructor/management/ApplicationPage";
+import NotificationBell from "../features/instructor/management/NotificationBell";
+import { EarningsPage, WithdrawalsPage } from "../features/instructor/management/FinancePages";
 
 // Dashboard Pages
 import DashboardPage from "../features/instructor/dashboard/pages/DashboardPage";
@@ -75,6 +85,15 @@ function InstructorRoutes() {
         dashboard: "/instructor/dashboard",
         categories: "/instructor/categories",
         courses: "/instructor/courses",
+        quizzes: "/instructor/quizzes",
+        students: "/instructor/students",
+        reviews: "/instructor/reviews",
+        reports: "/instructor/reports",
+        notifications: "/instructor/notifications",
+        earnings: "/instructor/earnings",
+        withdrawals: "/instructor/withdrawals",
+        profile: "/instructor/profile",
+        application: "/instructor/application",
 
     };
 
@@ -258,26 +277,9 @@ function InstructorRoutes() {
 
                 />
 
-                {/* Temporary Application Status */}
-                <Route
-
-                    path="application"
-
-                    element={
-
-                        !instructor
-
-                            ? <Navigate to="/instructor/login" replace />
-
-                            : instructorDestination === "/instructor/dashboard"
-
-                                ? <Navigate to="/instructor/dashboard" replace />
-
-                                : <ApplicationStatusPage onLogout={handleLogout} />
-
-                    }
-
-                />
+                {instructorDestination !== "/instructor/dashboard" && <Route path="application" element={
+                    instructor ? <ApplicationPage onLogout={handleLogout} /> : <Navigate to="/instructor/login" replace />
+                } />}
 
             </Route>
 
@@ -289,6 +291,7 @@ function InstructorRoutes() {
                         <InstructorLayout
 
                             destinations={destinations}
+                            notifications={<NotificationBell />}
 
                             onLogout={handleLogout}
 
@@ -320,6 +323,17 @@ function InstructorRoutes() {
                     <Route path="courses/:id/lessons/create" element={<CreateLessonPage />} />
                     <Route path="courses/:id/lessons/:lessonId/edit" element={<EditLessonPage />} />
                     <Route path="courses/:id/lessons/:lessonId/exercises" element={<ExercisesPage />} />
+                    <Route path="quizzes" element={<QuizzesPage />} />
+                    <Route path="quizzes/:courseId/:quizId" element={<QuizDetailsPage />} />
+                    <Route path="students" element={<StudentsPage />} />
+                    <Route path="students/:studentId" element={<StudentDetailsPage />} />
+                    <Route path="reviews" element={<ReviewsPage />} />
+                    <Route path="reports" element={<ReportsPage />} />
+                    <Route path="notifications" element={<NotificationsPage />} />
+                    <Route path="earnings" element={<EarningsPage />} />
+                    <Route path="withdrawals" element={<WithdrawalsPage />} />
+                    <Route path="profile" element={<ProfilePage />} />
+                    <Route path="application" element={<ApplicationPage />} />
                     <Route path="*" element={<NotFoundPage />} />
 
                 </Route>

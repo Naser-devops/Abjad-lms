@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\Instructor;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Instructor\QuizRequest;
+use App\Http\Requests\Instructor\GradeAdjustmentRequest;
 use App\Models\Course;
 use App\Models\Quiz;
 use App\Services\Instructor\Assessments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 // Manage course exams, lesson quizzes and exercises, excluding platform tests.
 class QuizController extends Controller
@@ -48,14 +50,28 @@ class QuizController extends Controller
 
     public function store(QuizRequest $request, Course $course)
     {
-        $quiz = new Quiz;
-        $quiz->forceFill($request->validated());
-        $quiz->type = $quiz->type ?? 'course';
-        $quiz->course_id = $quiz->type === 'course' ? $course->id : null;
-        $quiz->status = 'draft';
-        $quiz->save();
+        return DB::transaction(function () use ($request, $course) {
+            $locked = Course::lockForUpdate()->findOrFail($course->id);
+            $quiz = new Quiz;
+            $quiz->forceFill($request->validated());
+            $quiz->type = $quiz->type ?? 'course';
+            $quiz->course_id = $quiz->type === 'course' ? $locked->id : null;
+            if ($quiz->type !== 'exercise') {
+                $existing = Assessments::forCourse($locked)->where('type', $quiz->type);
+                if ($quiz->type === 'lesson') {
+                    $locked->lessons()->findOrFail($quiz->lesson_id);
+                    $existing->where('lesson_id', $quiz->lesson_id);
+                }
+                abort_if($existing->exists(), 409, 'An exam already exists for this target.');
+                $quiz->passing_score = 80;
+                $quiz->max_attempts = null;
+                $quiz->time_limit_minutes = null;
+            }
+            $quiz->status = 'draft';
+            $quiz->save();
 
-        return response()->json(['success' => true, 'data' => $quiz], 201);
+            return response()->json(['success' => true, 'data' => $quiz->refresh()], 201);
+        });
     }
 
     public function update(QuizRequest $request, Course $course, Quiz $quiz)
@@ -63,6 +79,11 @@ class QuizController extends Controller
         return DB::transaction(function () use ($request, $quiz) {
             $locked = Assessments::editable($quiz, false);
             $locked->forceFill($request->validated());
+            if (in_array($locked->type, ['lesson', 'course'], true)) {
+                $locked->passing_score = 80;
+                $locked->max_attempts = null;
+                $locked->time_limit_minutes = null;
+            }
             if ($locked->status === 'published') {
                 Assessments::checkPublication($locked);
             }
@@ -99,5 +120,38 @@ class QuizController extends Controller
         abort_unless(ctype_digit($attempt), 404);
 
         return ['success' => true, 'data' => $quiz->quizAttempts()->whereNotNull('submitted_at')->with('user:id,name')->findOrFail($attempt)];
+    }
+
+    public function adjustGrade(GradeAdjustmentRequest $request, Course $course, Quiz $quiz, int $attempt)
+    {
+        abort_unless(in_array($quiz->type, ['lesson', 'course'], true), 403);
+        abort_unless(Schema::hasTable('quiz_attempt_grade_changes'), 503, 'Grade history storage is not available.');
+
+        return DB::transaction(function () use ($request, $course, $quiz, $attempt) {
+            Course::lockForUpdate()->findOrFail($course->id);
+            $locked = Quiz::lockForUpdate()->findOrFail($quiz->id);
+            $record = $locked->quizAttempts()->whereNotNull('submitted_at')->lockForUpdate()->findOrFail($attempt);
+            abort_unless($course->enrollments()->where('user_id', $record->user_id)->exists(), 403);
+            $data = $request->validated();
+            $score = round((float) $data['score'], 2);
+            $passed = $locked->passing_score === null ? null : $score >= (float) $locked->passing_score;
+            // Keep the submitted answers and the complete grade adjustment history.
+            DB::table('quiz_attempt_grade_changes')->insert([
+                'quiz_attempt_id' => $record->id,
+                'instructor_id' => $request->user()->id,
+                'previous_score' => $record->score,
+                'new_score' => $score,
+                'previous_is_passed' => $record->is_passed,
+                'new_is_passed' => $passed,
+                'reason' => $data['reason'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $record->score = $score;
+            $record->is_passed = $passed;
+            $record->save();
+
+            return ['success' => true, 'data' => $record->load('user:id,name')];
+        });
     }
 }

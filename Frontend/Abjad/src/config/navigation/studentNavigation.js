@@ -15,6 +15,7 @@ export default [
     items: [
       { id: 'courses', icon: BookOpen },
       { id: 'myQuizzes', icon: ClipboardList },
+      { id: 'levelExam', icon: ClipboardList },
       { id: 'placement', icon: Compass },
       { id: 'browse', icon: Library },
     ],
