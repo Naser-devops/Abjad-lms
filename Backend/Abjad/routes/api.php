@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\Student\GoogleAuthController as StudentGoogleAuthController;
 use App\Http\Controllers\Api\Instructor as InstructorApi;
 use App\Http\Controllers\Api\Public\CategoryController as PublicCategoryController;
 use App\Http\Controllers\Api\Public\CourseController as PublicCourseController;
@@ -36,6 +37,14 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 // Laravel adds the /api prefix. Sanctum adds sessions and CSRF for the React SPA.
 Route::group([], function () {
     Route::post('register/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1,student-registration');
+    // OAuth browser redirects get their session from the web middleware.
+    Route::prefix('student/google')
+        ->middleware(['web', 'throttle:10,1,student-google-oauth'])
+        ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+        ->group(function () {
+            Route::get('redirect', [StudentGoogleAuthController::class, 'redirect']);
+            Route::get('callback', [StudentGoogleAuthController::class, 'callback']);
+        });
     /*
     |--------------------------------------------------------------------------
     | 01. Instructor Dashboard - Authentication

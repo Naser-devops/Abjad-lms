@@ -12,9 +12,17 @@ export async function signIn(values) {
   return { role, account: role === 'instructor' ? await getProfile(role) : account }
 }
 
-export async function registerAccount(role, values) {
+export async function registerStudent(values) {
   await getCsrfCookie()
-  await api.post('/api/register/' + role, values)
+  await api.post('/api/register/student', values)
+}
+
+export function signInStudentWithGoogle(registration, course) {
+  const url = api.getUri({
+    url: '/api/student/google/redirect',
+    params: { page: registration ? 'register' : 'login', course },
+  })
+  window.location.assign(url)
 }
 
 export async function signOut(role) {

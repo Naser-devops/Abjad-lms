@@ -32,7 +32,7 @@ export default function AuthActions({ studentPath }) {
     rememberSessionRole(null)
     dispatch(signedOut(next === '/session-expired' && role === 'student' ? 'expired' : undefined))
     setBusy(false)
-    navigate(next, { replace: true })
+    navigate(next, { replace: true, state: next === '/session-expired' ? { role } : undefined })
   }
 
   if (status === 'checking') return null
