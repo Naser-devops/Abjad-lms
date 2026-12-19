@@ -14,6 +14,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -73,6 +74,91 @@ class ApiTest extends TestCase
 
         $this->actingAs($student, 'student')->postJson('/api/student/tutor/converse', ['message' => 'ما معنى كتاب؟'])
             ->assertStatus(503)->assertDontSee('secret upstream detail');
+    }
+
+    public function test_tutor_speech_requires_a_student_and_returns_playable_wav(): void
+    {
+        config(['services.gemini.key' => 'test-key', 'services.gemini.speech_model' => 'test-speech-model']);
+        $pcm = pack('v*', 0, 120, 0);
+        $nativeWav = 'RIFF'.pack('V', 42).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, 24000, 48000, 2, 16).'data'.pack('V', 6).pack('v*', 0, 42, 0);
+        Http::fakeSequence('generativelanguage.googleapis.com/*')->push([
+            'candidates' => [['content' => ['parts' => [['inlineData' => [
+                'mimeType' => 'audio/l16; rate=24000; channels=1',
+                'data' => base64_encode($pcm),
+            ]]]]]],
+        ])->push([
+            'candidates' => [['content' => ['parts' => [['inlineData' => [
+                'mimeType' => 'audio/wav',
+                'data' => base64_encode($nativeWav),
+            ]]]]]],
+        ]);
+        $level = Level::create(['name' => 'Beginner', 'sort_order' => 1]);
+        $student = User::factory()->create(['level_id' => $level->id])->fresh();
+        $path = '/api/student/tutor/speech';
+        $message = ['text' => 'مرحبا'];
+
+        $this->postJson($path, $message)->assertUnauthorized();
+        Http::assertNothingSent();
+
+        $response = $this->actingAs($student, 'student')->postJson($path, $message)
+            ->assertOk()->assertHeader('Content-Type', 'audio/wav');
+        $wav = $response->getContent();
+        $this->assertSame('RIFF', substr($wav, 0, 4));
+        $this->assertSame(24000, unpack('V', substr($wav, 24, 4))[1]);
+        $this->assertSame($pcm, substr($wav, 44));
+
+        $this->postJson($path, $message)->assertOk()->assertContent($nativeWav);
+        Http::assertSent(fn ($request) => $request['contents'][0]['parts'][0]['text'] === $message['text']);
+    }
+
+    public function test_tutor_uses_the_latest_message_language_and_treats_the_microphone_language_as_a_hint(): void
+    {
+        config(['services.gemini.key' => 'test-key', 'services.gemini.model' => 'test-model']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => 'It means book.']]]]],
+        ])]);
+        $level = Level::create(['name' => 'Beginner', 'sort_order' => 1]);
+        $student = User::factory()->create(['level_id' => $level->id])->fresh();
+        $message = 'What does كِتاب mean?';
+
+        $this->actingAs($student, 'student')->postJson('/api/student/tutor/converse', [
+            'message' => $message,
+            'language' => 'ar-SA',
+            'history' => [['role' => 'user', 'text' => 'مرحبا'], ['role' => 'model', 'text' => 'أهلاً وسهلاً']],
+        ])->assertOk()->assertJsonPath('data.reply', 'It means book.');
+
+        Http::assertSent(fn ($request) => str_contains($request['systemInstruction']['parts'][0]['text'], 'language of the most recent user message')
+            && str_contains($request['systemInstruction']['parts'][0]['text'], 'If the language of the latest message is unclear')
+            && str_contains($request['systemInstruction']['parts'][0]['text'], 'microphone language: Arabic')
+            && $request['contents'][2]['parts'][0]['text'] === $message);
+
+        $this->postJson('/api/student/tutor/converse', [
+            'message' => 'ما معنى كلمة كتاب بالإنجليزي؟',
+            'language' => 'en-US',
+        ])->assertOk();
+
+        Http::assertSent(fn ($request) => str_contains($request['systemInstruction']['parts'][0]['text'], 'The latest question is written in Arabic')
+            && ! str_contains($request['systemInstruction']['parts'][0]['text'], 'microphone language: English'));
+    }
+
+    public function test_tutor_transcription_accepts_a_student_recording(): void
+    {
+        config(['services.gemini.key' => 'test-key', 'services.gemini.model' => 'test-model']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => 'صباح الخير']]]]],
+        ])]);
+        $level = Level::create(['name' => 'Beginner', 'sort_order' => 1]);
+        $student = User::factory()->create(['level_id' => $level->id])->fresh();
+        $path = '/api/student/tutor/transcribe';
+        $request = ['language' => 'ar-SA'];
+
+        $this->postJson($path, $request)->assertUnauthorized();
+        $this->actingAs($student, 'student')->postJson($path, $request)->assertUnprocessable();
+        Http::assertNothingSent();
+
+        $this->post($path, $request + ['audio' => UploadedFile::fake()->create('recording.webm', 1, 'video/webm')], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('data.transcript', 'صباح الخير');
+        Http::assertSent(fn ($request) => $request['contents'][0]['parts'][0]['inline_data']['mime_type'] === 'audio/webm');
     }
 
     public function test_student_profile_requires_authentication_and_only_updates_safe_fields(): void

@@ -22,6 +22,25 @@
       "progress": "Track your progress"
     }
   },
+  "tutor": {
+    "description": "Use your microphone to ask about Arabic vocabulary, grammar, or everyday conversation.",
+    "you": "You",
+    "thinking": "Preparing a reply…",
+    "microphoneLanguage": "Microphone language",
+    "record": "Press to speak",
+    "stop": "Stop recording",
+    "replay": "Play voice reply",
+    "reset": "New conversation",
+    "recordingNotice": "When recording stops, the clip is sent to Gemini for transcription. You can record up to 30 seconds.",
+    "noSpeech": "No clear speech was detected. Please try again.",
+    "rateLimit": "Too many requests. Please wait a moment and try again.",
+    "playbackError": "The voice reply could not load. Try playing it again.",
+    "processingError": "The recording could not be processed. Please try again.",
+    "unsupported": "This browser does not support audio recording.",
+    "recordingError": "Audio recording failed. Please try again.",
+    "micPermission": "Allow microphone access in your browser and try again.",
+    "micError": "The microphone could not open. Check that it is connected and try again."
+  },
   "learning": {
     "title": "How you’ll learn",
     "level": { "title": "Find your level", "description": "Start with a course suited to your Arabic." },

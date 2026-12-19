@@ -33,6 +33,7 @@ const HomePage = lazy(() => import("../features/public/pages/HomePage"));
 const AccountPage = lazy(() => import("../features/auth/pages/AccountPage"));
 const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
 const InstructorsPage = lazy(() => import("../features/public/pages/InstructorsPage"));
+const TutorPage = lazy(() => import("../features/public/pages/TutorPage"));
 const InstructorProfilePage = lazy(() => import("../features/public/pages/InstructorProfilePage"));
 const StudentDashboardPage = lazy(() => import("../features/student/pages/StudentDashboardPage"));
 const ExploreCoursesPage = lazy(() => import("../features/student/pages/ExploreCoursesPage"));
@@ -56,6 +57,7 @@ const studentDestinations = {
     browse: "/student/explore-courses",
     courses: "/student/my-courses",
     placement: "/student/placement-test",
+    ai: "/student/ai-tutor",
     myQuizzes: "/student/quizzes",
     levelExam: "/student/level-exam",
     profile: "/student/profile",
@@ -77,7 +79,7 @@ function AppRoutes() {
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors", ai: "/ai-tutor" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index
@@ -88,6 +90,9 @@ function AppRoutes() {
                 <Route path="categories" element={<CategoriesPage />} />
                 <Route path="instructors" element={<InstructorsPage />} />
                 <Route path="instructors/:instructorId" element={<InstructorProfilePage />} />
+                <Route element={<ProtectedRoute role="student" />}>
+                    <Route path="ai-tutor" element={<TutorPage />} />
+                </Route>
                 <Route path="about" element={<AboutPage />} />
                 <Route path="contact" element={<ContactPage />} />
                 <Route path="faq" element={<FaqPage />} />
@@ -119,6 +124,7 @@ function AppRoutes() {
                     <Route path="my-courses" element={<MyCoursesPage browsePath={studentDestinations.browse} />} />
                     <Route path="my-courses/:enrollmentId/play" element={<CoursePlayerPage coursesPath={studentDestinations.courses} />} />
                     <Route path="placement-test" element={<PlacementTestPage />} />
+                    <Route path="ai-tutor" element={<TutorPage />} />
                     <Route path="placement-test/result" element={<PlacementResultPage />} />
                     <Route path="quizzes" element={<MyQuizzesPage />} />
                     <Route path="level-exam" element={<LevelExamPage />} />

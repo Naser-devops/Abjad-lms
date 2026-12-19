@@ -37,6 +37,7 @@ return [
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL'),
+        'speech_model' => env('GEMINI_SPEECH_MODEL', 'gemini-3.8-flash-lite-tts'),
     ],
 
     'slack' => [

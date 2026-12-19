@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import Logo from '../components/common/Logo'
@@ -39,14 +39,16 @@ function Item({ item, compact, destinations, onExpand, preview }) {
   </>
 }
 
-export default function Sidebar({ roleLabel, navigation, compact, mobile, destinations = {}, onLogout, onExpand, sidebarAccount, ...props }) {
+export default function Sidebar({ roleLabel, navigation, compact, mobile, destinations = {}, onLogout, onExpand, sidebarAccount, homePath, ...props }) {
   const { t } = useTranslation()
   const { t: nav } = useTranslation('navigation')
   const logoutItem = navigation.flatMap(group => group.items).find(item => item.id === 'logout')
   const LogoutIcon = logoutItem?.icon
 
   return <nav aria-label={nav('dashboard')} className={`dashboard-sidebar ${compact ? 'is-compact' : ''}`}>
-    {!mobile && <div className="dashboard-brand"><Logo compact={compact} /></div>}
+    {!mobile && <div className="dashboard-brand">
+      {homePath ? <Link to={homePath} aria-label={nav('home')}><Logo compact={compact} /></Link> : <Logo compact={compact} />}
+    </div>}
     {!compact && <div className="dashboard-workspace-label">
       <span className="dashboard-role-mark" aria-hidden>{roleInitials[roleLabel]}</span>
       <div><strong>{t('dashboardUi.workspace', { role: nav(roleLabel) })}</strong>
