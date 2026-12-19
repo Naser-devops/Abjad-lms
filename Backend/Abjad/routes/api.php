@@ -97,6 +97,8 @@ Route::group([], function () {
         Route::patch('reviews/{review}', [StudentReviewController::class, 'update']);
         Route::delete('reviews/{review}', [StudentReviewController::class, 'destroy']);
         Route::post('tutor/converse', [TutorController::class, 'converse'])->middleware('throttle:20,1');
+        Route::post('tutor/speech', [TutorController::class, 'speech'])->middleware('throttle:20,1');
+        Route::post('tutor/transcribe', [TutorController::class, 'transcribe'])->middleware('throttle:20,1');
     });
 
     Route::middleware(['auth:sanctum', 'role:instructor', 'account.active'])->prefix('instructor')->group(function () {

@@ -1,1 +1,1 @@
-export default ['home', 'browse', 'categories', 'instructors', 'pricing', 'teach']
+export default ['home', 'browse', 'categories', 'instructors', 'ai', 'pricing', 'teach']
