@@ -39,6 +39,10 @@ class Assessments
         if ($required !== null && $questions->count() !== $required) {
             abort(409, "Exactly $required questions required.");
         }
+        if ($required !== null) {
+            abort_unless((float) $quiz->passing_score === 80.0 && $quiz->max_attempts === null && $quiz->time_limit_minutes === null, 409, 'Invalid exam settings.');
+            abort_if($questions->contains(fn ($question) => (int) $question->points !== 1), 409, 'Each exam question must have one point.');
+        }
         // Student grading only accepts two answer formats.
         foreach ($questions as $question) {
             abort_unless(in_array($question->question_type, ['mcq', 'true_false'], true), 409, 'Unsupported automatic grading type.');

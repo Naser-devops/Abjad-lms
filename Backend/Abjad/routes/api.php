@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\StudentController as AdminStudentController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\Student\GoogleAuthController as StudentGoogleAuthController;
 use App\Http\Controllers\Api\Instructor as InstructorApi;
 use App\Http\Controllers\Api\Public\CategoryController as PublicCategoryController;
 use App\Http\Controllers\Api\Public\CourseController as PublicCourseController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Api\Public\ReviewController as PublicReviewController;
 use App\Http\Controllers\Api\Student\BillingController as StudentBillingController;
 use App\Http\Controllers\Api\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Api\Student\EnrollmentController;
+use App\Http\Controllers\Api\Student\LevelExamController;
 use App\Http\Controllers\Api\Student\PlacementController;
 use App\Http\Controllers\Api\Student\QuizController as StudentQuizController;
 use App\Http\Controllers\Api\Student\ReviewController as StudentReviewController;
@@ -34,7 +36,15 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 // Laravel adds the /api prefix. Sanctum adds sessions and CSRF for the React SPA.
 Route::group([], function () {
-    Route::post('register/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1');
+    Route::post('register/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1,student-registration');
+    // OAuth browser redirects get their session from the web middleware.
+    Route::prefix('student/google')
+        ->middleware(['web', 'throttle:10,1,student-google-oauth'])
+        ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+        ->group(function () {
+            Route::get('redirect', [StudentGoogleAuthController::class, 'redirect']);
+            Route::get('callback', [StudentGoogleAuthController::class, 'callback']);
+        });
     /*
     |--------------------------------------------------------------------------
     | 01. Instructor Dashboard - Authentication
@@ -73,6 +83,8 @@ Route::group([], function () {
         Route::get('placement', [PlacementController::class, 'show']);
         Route::post('placement/submit', [PlacementController::class, 'submit']);
         Route::get('placement/result', [PlacementController::class, 'result']);
+        Route::get('level-exam', [LevelExamController::class, 'show']);
+        Route::post('level-exam/submit', [LevelExamController::class, 'submit']);
         Route::get('enrollments', [EnrollmentController::class, 'index']);
         Route::get('subscriptions', [StudentBillingController::class, 'subscriptions']);
         Route::post('subscriptions', [StudentBillingController::class, 'requestPlan'])->middleware('throttle:6,1');
@@ -148,6 +160,8 @@ Route::group([], function () {
             */
             Route::get('courses', [InstructorApi\CourseController::class, 'index'])->name('instructor.course.index');
             Route::post('courses', [InstructorApi\CourseController::class, 'store'])->name('instructor.course.store');
+            Route::post('courses/{course}/enrollments', [InstructorApi\StudentController::class, 'enroll'])->middleware(EnsureCourseOwnership::class);
+            Route::delete('courses/{course}/enrollments/{enrollment}', [InstructorApi\StudentController::class, 'removeEnrollment'])->middleware(EnsureCourseOwnership::class)->whereNumber('enrollment');
             Route::get('courses/{course}', [InstructorApi\CourseController::class, 'show'])
                 ->middleware(EnsureCourseOwnership::class)->name('instructor.course.show');
             Route::match(['put', 'patch'], 'courses/{course}', [InstructorApi\CourseController::class, 'update'])
@@ -197,6 +211,8 @@ Route::group([], function () {
                 ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.attempts');
             Route::get('courses/{course}/quizzes/{quiz}/attempts/{attempt}', [InstructorApi\QuizController::class, 'attempt'])
                 ->middleware(EnsureCourseOwnership::class)->name('instructor.quiz.attempt');
+            Route::patch('courses/{course}/quizzes/{quiz}/attempts/{attempt}/grade', [InstructorApi\QuizController::class, 'adjustGrade'])
+                ->middleware(EnsureCourseOwnership::class)->whereNumber('attempt');
 
             /*
             |--------------------------------------------------------------------------
@@ -286,6 +302,7 @@ Route::group([], function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('dashboard', [AdminDashboardController::class, 'admin']);
         Route::get('plans', [AdminPlanController::class, 'plans']);
+        Route::get('subscriptions', [StudentBillingController::class, 'records']);
         Route::get('subscription-requests', [StudentBillingController::class, 'pending']);
         Route::patch('subscription-requests/{subscription}', [StudentBillingController::class, 'review']);
         Route::post('plans', [AdminPlanController::class, 'storePlan']);

@@ -23,6 +23,7 @@ export default function CourseForm({ course, options, onSave, onCancel, busy }) 
       category_id: course?.category_id ? String(course.category_id) : '', level_id: course?.level_id ? String(course.level_id) : '',
     },
   })
+  const checkCourseList = !course && (failure?.invalidResponse || failure?.uncertainWrite)
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
   function previewFile(event) {
@@ -43,6 +44,7 @@ export default function CourseForm({ course, options, onSave, onCancel, busy }) 
   }
 
   async function submit(values) {
+    if (checkCourseList) return
     setFailure(null)
     // Only metadata fields accepted by CourseRequest are sent.
     const data = { title: values.title.trim(), description: values.description.trim(), level_id: values.level_id }
@@ -52,7 +54,7 @@ export default function CourseForm({ course, options, onSave, onCancel, busy }) 
     try {
       await onSave(data)
     } catch (error) {
-      if (error.cancelled) return
+      if (error.cancelled || error.name === 'ConditionError') return
       applyFieldErrors(error, setError, t, ['title', 'description', 'thumbnail', 'preview_video', 'category_id', 'level_id'])
       setFailure(error)
     }
@@ -60,7 +62,7 @@ export default function CourseForm({ course, options, onSave, onCancel, busy }) 
 
   const disabled = busy || isSubmitting
   return <form className="space-y-6" onSubmit={handleSubmit(submit)} noValidate>
-    {failure && <ErrorMessage>{errorText(t, failure, 'courseConflict')}</ErrorMessage>}
+    {failure && <ErrorMessage>{checkCourseList ? t('checkCreatedCourse') : errorText(t, failure)}</ErrorMessage>}
     <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Card className="space-y-4" title={t('information')}>
         <Input label={t('courseTitle')} required maxLength={255} error={errors.title} dir="auto" disabled={disabled}
@@ -93,7 +95,7 @@ export default function CourseForm({ course, options, onSave, onCancel, busy }) 
     </div>
     <div className="flex flex-wrap justify-end gap-3">
       <Button variant="outline" disabled={disabled} onClick={onCancel}>{t('common:cancel')}</Button>
-      <Button type="submit" loading={disabled} disabled={!categories.length || !options.levels.length}>
+      <Button type="submit" loading={disabled} disabled={checkCourseList || !categories.length || !options.levels.length}>
         {t(course ? 'common:save' : 'create')}
       </Button>
     </div>

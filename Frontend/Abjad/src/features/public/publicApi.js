@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { backendUrl } from '../../api/axios'
+export { default as getCourseThumbnail } from '../../utils/getImageUrl'
 
 const apiUrl = backendUrl + '/api'
 const publicApi = axios.create({
@@ -19,20 +20,6 @@ export async function getCourseSection(courseId, section, page, signal) {
     signal,
   })
   return response.data
-}
-
-export function getCourseThumbnail(path) {
-  if (!path) return null
-
-  try {
-    const api = new URL(apiUrl, window.location.origin)
-    const storage = path.startsWith('storage/') || path.startsWith('/') ? '/' : '/storage/'
-    const url = new URL(storage + path.replace(/^\//, ''), api.origin)
-    const thumbnail = /^[a-z][a-z\d+.-]*:/i.test(path) ? new URL(path) : url
-    return ['http:', 'https:'].includes(thumbnail.protocol) ? thumbnail.href : null
-  } catch {
-    return null
-  }
 }
 
 export async function getPublicCourses() {

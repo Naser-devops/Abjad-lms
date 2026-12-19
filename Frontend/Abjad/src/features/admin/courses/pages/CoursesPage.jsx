@@ -11,6 +11,7 @@ import ErrorMessage from '../../../../components/feedback/ErrorMessage'
 import DataTable from '../../../../components/tables/DataTable'
 import Pagination from '../../../../components/tables/Pagination'
 import api from '../../../../api/axios'
+import getImageUrl from '../../../../utils/getImageUrl'
 
 function CoursesPage() {
     const { t, i18n } = useTranslation('adminDashboard')
@@ -27,6 +28,7 @@ function CoursesPage() {
     const [error, setError] = useState('')
     const [detail, setDetail] = useState(null)
     const [detailLoading, setDetailLoading] = useState(false)
+    const detailThumbnail = getImageUrl(detail?.thumbnail)
     const [detailError, setDetailError] = useState('')
     const [options, setOptions] = useState({ levels: [], instructors: [] })
     const [optionsLoading, setOptionsLoading] = useState({ levels: true, instructors: true })
@@ -135,7 +137,13 @@ function CoursesPage() {
     }
 
     const columns = [
-        { key: 'title', label: t('courses.titleField') },
+        { key: 'title', label: t('courses.titleField'), render: (title, course) => {
+            const thumbnail = getImageUrl(course.thumbnail)
+            return <div className="flex items-center gap-2">
+                {thumbnail && <img src={thumbnail} alt="" loading="lazy" className="h-9 w-14 rounded-sm object-cover" />}
+                <span dir="auto">{title}</span>
+            </div>
+        } },
         { key: 'instructor', label: t('courses.instructor'), render: value => value?.name ?? '—' },
         { key: 'category', label: t('courses.category'), render: value => value?.name ?? '—' },
         { key: 'level', label: t('courses.level'), render: value => value?.name ?? '—' },
@@ -174,16 +182,19 @@ function CoursesPage() {
         <DataTable columns={columns} rows={courses} actions={actions} loading={loading} error={error ? t(`courses.${error}`) : undefined} />
         {meta && !loading && <Pagination meta={meta} onPageChange={next => { setPage(next); setLoading(true); setError('') }} />}
         <Modal open={!!detail} onClose={closeDetail} title={t('courses.view')}>
-            {detailLoading ? <Loader /> : detailError ? <ErrorMessage>{t(`courses.${detailError}`)}</ErrorMessage> : detail && <dl className="space-y-2">
-                {[
-                    ['titleField', detail.title], ['description', detail.description], ['instructor', detail.instructor?.name],
-                    ['email', detail.instructor?.email], ['category', detail.category?.name], ['level', detail.level?.name],
-                    ['status', statusLabel(detail.status)], ['enrollments', detail.enrollments_count],
-                    ['completed', detail.completed_enrollments_count], ['rating', detail.reviews_avg_course_rating],
-                    ['instructorRating', detail.instructor_rating_average], ['created_at', formatDate(detail.created_at)],
-                    ['published_at', formatDate(detail.published_at)],
-                ].map(([key, value]) => <div key={key}><dt className="font-medium">{key === 'status' ? t('users.status') : t(`courses.${key}`)}</dt><dd>{value ?? '—'}</dd></div>)}
-            </dl>}
+            {detailLoading ? <Loader /> : detailError ? <ErrorMessage>{t(`courses.${detailError}`)}</ErrorMessage> : detail && <div className="space-y-3">
+                {detailThumbnail && <img src={detailThumbnail} alt="" className="aspect-video w-full rounded-sm object-cover" />}
+                <dl className="space-y-2">
+                    {[
+                        ['titleField', detail.title], ['description', detail.description], ['instructor', detail.instructor?.name],
+                        ['email', detail.instructor?.email], ['category', detail.category?.name], ['level', detail.level?.name],
+                        ['status', statusLabel(detail.status)], ['enrollments', detail.enrollments_count],
+                        ['completed', detail.completed_enrollments_count], ['rating', detail.reviews_avg_course_rating],
+                        ['instructorRating', detail.instructor_rating_average], ['created_at', formatDate(detail.created_at)],
+                        ['published_at', formatDate(detail.published_at)],
+                    ].map(([key, value]) => <div key={key}><dt className="font-medium">{key === 'status' ? t('users.status') : t(`courses.${key}`)}</dt><dd>{value ?? '—'}</dd></div>)}
+                </dl>
+            </div>}
         </Modal>
     </div>
 }

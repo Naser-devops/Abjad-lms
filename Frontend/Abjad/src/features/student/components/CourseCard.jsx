@@ -1,30 +1,25 @@
 import { useState } from 'react'
 import { BookOpen } from 'lucide-react'
 import Card from '../../../components/common/Card'
-import api from '../../../api/axios'
+import getImageUrl from '../../../utils/getImageUrl'
 
 export default function CourseCard({ course, level, children }) {
 
-  const [imageError, setImageError] = useState(false)
-
-  let image = course.thumbnail
-
-  if (image && image.startsWith('instructor/')) {
-    image = api.getUri({ url: '/storage/' + image })
-  }
+  const [failedImage, setFailedImage] = useState(null)
+  const image = getImageUrl(course.thumbnail)
 
   return (
     <Card className="flex flex-col gap-3">
 
       <div className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-surface-hover text-primary">
 
-        {image && !imageError ? (
+        {image && failedImage !== image ? (
           <img
             src={image}
             alt=""
             loading="lazy"
             className="h-full w-full object-cover"
-            onError={() => setImageError(true)}
+            onError={() => setFailedImage(image)}
           />
         ) : (
           <BookOpen size={36} aria-hidden="true" />

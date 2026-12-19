@@ -31,6 +31,7 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect_uri' => env('GOOGLE_REDIRECT_URI'),
+        'student_redirect_uri' => env('GOOGLE_STUDENT_REDIRECT_URI'),
         'frontend' => env('FRONTEND_URL', 'http://localhost:5173'),
     ],
     'gemini' => [

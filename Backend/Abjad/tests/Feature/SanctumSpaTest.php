@@ -69,6 +69,29 @@ class SanctumSpaTest extends TestCase
         $this->getJson('/api/instructor/me')->assertForbidden();
     }
 
+    public function test_student_registration_has_a_separate_limit_from_login(): void
+    {
+        Level::create(['name' => 'Beginner', 'sort_order' => 1]);
+        $this->withHeader('Origin', 'http://localhost:5173')->withCredentials();
+        $this->rememberCookies($this->get('/sanctum/csrf-cookie')->assertNoContent());
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson('/api/login', [
+                'email' => 'new-student@example.com', 'password' => 'password123', 'role' => 'student',
+            ])->assertUnauthorized();
+        }
+
+        $this->postJson('/api/register/student', [
+            'name' => 'New Student', 'email' => 'new-student@example.com',
+            'password' => 'password123', 'password_confirmation' => 'password123',
+        ])->assertCreated();
+
+        for ($request = 0; $request < 4; $request++) {
+            $this->postJson('/api/register/student', [])->assertUnprocessable();
+        }
+        $this->postJson('/api/register/student', [])->assertTooManyRequests();
+    }
+
     public function test_routes_use_sanctum_and_stateful_configuration(): void
     {
         $route = Route::getRoutes()->match(Request::create('/api/student/me', 'GET'));
@@ -77,10 +100,9 @@ class SanctumSpaTest extends TestCase
         $this->assertSame(['student', 'instructor', 'admin'], config('sanctum.guard'));
         $this->assertTrue(config('cors.supports_credentials'));
         $this->assertSame('http://localhost:5173', config('cors.allowed_origins')[0]);
-        foreach (['/api/register/student', '/api/register/instructor'] as $path) {
-            $registration = Route::getRoutes()->match(Request::create($path, 'POST'));
-            $limit = $path === '/api/register/instructor' ? 'throttle:5,1,instructor-registration' : 'throttle:5,1';
-            $this->assertContains($limit, $registration->gatherMiddleware());
+        foreach (['student', 'instructor'] as $role) {
+            $registration = Route::getRoutes()->match(Request::create('/api/register/'.$role, 'POST'));
+            $this->assertContains('throttle:5,1,'.$role.'-registration', $registration->gatherMiddleware());
         }
     }
 

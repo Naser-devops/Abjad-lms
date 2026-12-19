@@ -9,7 +9,6 @@ import Skeleton from '../../../../components/feedback/Skeleton'
 import Card from '../../../../components/common/Card'
 import CourseForm from '../components/CourseForm'
 import ContentError from '../../ContentError'
-import { errorText } from '../../contentApi'
 import { fetchCourse, fetchCourseOptions, mutateCourse } from '../courseSlice'
 import { clearInstructor } from '../../../auth/instructor/instructorAuthSlice'
 
@@ -39,7 +38,6 @@ export default function CourseEditorPage({ editing = false }) {
       navigate('/instructor/courses/' + course.id, { replace: true })
     } catch (error) {
       if (error.status === 401) dispatch(clearInstructor())
-      if (!error.cancelled && error.name !== 'ConditionError') toast.error(errorText(t, error, 'courseConflict'))
       throw error
     }
   }

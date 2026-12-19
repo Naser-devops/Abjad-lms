@@ -17,7 +17,7 @@ export default function Button({
   const { t } = useTranslation()
   return (
     <button type={type} disabled={disabled || loading} aria-busy={loading} {...props}
-      className={`inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-sm font-semibold
+      className={`ui-button ui-button-${variant} inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-sm font-semibold
         disabled:bg-disabled disabled:text-muted disabled:ring-1 disabled:ring-border
         ${variants[variant]} ${sizes[size]} ${fullWidth ? 'w-full' : ''} ${className}`}>
       {loading ? <LoaderCircle size={18} className="animate-spin" aria-hidden /> : startIcon}

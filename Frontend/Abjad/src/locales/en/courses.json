@@ -32,6 +32,8 @@
   "created": "Course created as a draft.",
   "updated": "Course updated.",
   "publishSuccess": "Course published.",
+  "publishNeedsLesson": "Add at least one lesson to this course before publishing it.",
+  "checkCreatedCourse": "Course creation could not be confirmed. Check My courses before creating it again.",
   "archiveSuccess": "Course archived.",
   "deleteSuccess": "Course deleted.",
   "empty": "No courses found",

@@ -207,7 +207,8 @@ export default function PlacementTestPage() {
 
       {stage === 'questions' && question && (
         <div className="max-w-3xl space-y-5">
-          <QuizProgress currentQuestion={currentIndex + 1} totalQuestions={15} answeredQuestions={answeredCount} />
+          <QuizProgress currentQuestion={currentIndex + 1} totalQuestions={15} answeredQuestions={answeredCount}
+            label={t('placementProgress')} />
           <QuestionCard question={question} selectedAnswer={answers[question.id]} onAnswerChange={changeAnswer} />
           {errorKey && <ErrorMessage>{t(errorKey)}</ErrorMessage>}
           <div className="flex flex-wrap justify-between gap-3">

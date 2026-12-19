@@ -39,6 +39,7 @@ export default [
     items: [
       { id: 'notifications', icon: Bell },
       { id: 'profile', icon: CircleUserRound },
+      { id: 'application', icon: ClipboardList },
       { id: 'logout', icon: LogOut },
     ],
   },

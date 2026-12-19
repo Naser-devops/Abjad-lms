@@ -47,6 +47,7 @@ export default function CourseDetailsPage() {
     <PageHeader title={course.title} actions={<div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={back}>{t('back')}</Button>
       <Button variant="secondary" onClick={() => navigate('/instructor/courses/' + id + '/edit')}>{t('common:edit')}</Button>
+      <Button variant="outline" onClick={() => navigate('/instructor/quizzes?course_id=' + id)}>{t('instructorManagement:quizzes')}</Button>
       <CourseActions course={course} busy={mutationStatus === 'loading'} details onAction={action => setConfirmation({ course, action })} />
     </div>} />
     <Tabs label={t('lessons:title')} value={tab} onChange={value => setParams(value === 'lessons' ? { tab: 'lessons' } : {})} items={[

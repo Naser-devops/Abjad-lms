@@ -1,6 +1,6 @@
 import PolicyPage from '../components/PolicyPage'
 
-const sections = ['account', 'purpose', 'browser', 'review', 'contact']
+const sections = ['account', 'purpose', 'google', 'browser', 'sharing', 'retention', 'contact']
 const sectionLinks = { contact: { to: '/contact', label: 'contact.title' } }
 
 export default function PrivacyPage() {
