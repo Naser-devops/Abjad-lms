@@ -20,7 +20,13 @@ export function queryParams(filters) {
 }
 
 export function apiError(error) {
-  return { status: error.response?.status ?? 0, fields: error.response?.data?.errors ?? {}, invalidResponse: !!error.invalidResponse, cancelled: !!error.cancelled }
+  return {
+    status: error.response?.status ?? 0,
+    fields: error.response?.data?.errors ?? {},
+    invalidResponse: !!error.invalidResponse,
+    uncertainWrite: !!error.uncertainWrite,
+    cancelled: !!error.cancelled,
+  }
 }
 
 export function errorText(t, error, conflict = 'conflict') {
@@ -42,7 +48,13 @@ export function applyFieldErrors(error, setError, t, keys) {
 export async function writeContent(method, url, data, isCurrent = () => true) {
   await api.get('/sanctum/csrf-cookie')
   if (!isCurrent()) throw { cancelled: true }
-  const response = await api.request({ method, url, data })
+  let response
+  try {
+    response = await api.request({ method, url, data })
+  } catch (error) {
+    if (!error.response || error.response.status >= 500) error.uncertainWrite = true
+    throw error
+  }
   if (response.status === 204) return null
   if (response.data?.success !== true || !response.data?.data) {
     throw { invalidResponse: true }

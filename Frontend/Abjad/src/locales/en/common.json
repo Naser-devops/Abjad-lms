@@ -138,6 +138,7 @@
   "placementQuestionOf": "Question {{current}} of {{total}}",
   "placementAnswered": "{{answered}} of {{total}} answered",
   "placementProgress": "Placement test progress",
+  "quizProgress": "Quiz progress",
   "placementTrue": "True",
   "placementFalse": "False",
   "placementQuestionImage": "Question image",

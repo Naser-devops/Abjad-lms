@@ -138,6 +138,7 @@
   "placementQuestionOf": "السؤال {{current}} من {{total}}",
   "placementAnswered": "تمت الإجابة عن {{answered}} من {{total}}",
   "placementProgress": "التقدم في اختبار تحديد المستوى",
+  "quizProgress": "التقدم في الاختبار",
   "placementTrue": "صحيح",
   "placementFalse": "خطأ",
   "placementQuestionImage": "صورة السؤال",

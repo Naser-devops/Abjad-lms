@@ -152,6 +152,7 @@ export default function ExercisesPage() {
       {preview && previewReady && <ExercisePreview questions={questions} />}
     </Modal>
     <ConfirmDialog title={t('management:confirmAction')} open={!!confirmation} busy={busy}
+      confirmVariant={confirmation?.args.operation === 'update' ? 'primary' : 'danger'}
       onClose={() => !busy && setConfirmation(null)} onConfirm={confirm}>{confirmation?.message}</ConfirmDialog>
   </div>
 }
