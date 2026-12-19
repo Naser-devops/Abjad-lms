@@ -47,6 +47,7 @@ const TakeQuizPage = lazy(() => import("../features/student/pages/TakeQuizPage")
 const QuizResultsPage = lazy(() => import("../features/student/pages/QuizResultsPage"));
 const StudentProfilePage = lazy(() => import("../features/student/pages/StudentProfilePage"));
 const AccountSettingsPage = lazy(() => import("../features/student/pages/AccountSettingsPage"));
+const CheckoutPage = lazy(() => import("../features/student/pages/CheckoutPage"));
 const SubscriptionPlansPage = lazy(() => import("../features/student/pages/SubscriptionPlansPage"));
 const MySubscriptionPage = lazy(() => import("../features/student/pages/MySubscriptionPage"));
 const PaymentHistoryPage = lazy(() => import("../features/student/pages/PaymentHistoryPage"));
@@ -133,6 +134,7 @@ function AppRoutes() {
                     <Route path="profile" element={<StudentProfilePage />} />
                     <Route path="settings" element={<AccountSettingsPage />} />
                     <Route path="subscription" element={<MySubscriptionPage />} />
+                    <Route path="checkout/:attempt" element={<CheckoutPage />} />
                     <Route path="plans" element={<SubscriptionPlansPage />} />
                     <Route path="payments" element={<PaymentHistoryPage />} />
                     <Route path="my-courses/:enrollmentId/reviews" element={<CourseReviewsPage />} />

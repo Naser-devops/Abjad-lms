@@ -22,7 +22,9 @@ use App\Http\Controllers\Api\Public\LessonController as PublicLessonController;
 use App\Http\Controllers\Api\Public\LevelController as PublicLevelController;
 use App\Http\Controllers\Api\Public\PlanController as PublicPlanController;
 use App\Http\Controllers\Api\Public\ReviewController as PublicReviewController;
+use App\Http\Controllers\Api\StripeWebhookController;
 use App\Http\Controllers\Api\Student\BillingController as StudentBillingController;
+use App\Http\Controllers\Api\Student\CheckoutController;
 use App\Http\Controllers\Api\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Api\Student\EnrollmentController;
 use App\Http\Controllers\Api\Student\LevelExamController;
@@ -33,6 +35,9 @@ use App\Http\Controllers\Api\Student\TutorController;
 use App\Http\Middleware\EnsureCourseOwnership;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+
+Route::post('webhooks/stripe', StripeWebhookController::class)
+    ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class);
 
 // Laravel adds the /api prefix. Sanctum adds sessions and CSRF for the React SPA.
 Route::group([], function () {
@@ -86,6 +91,13 @@ Route::group([], function () {
         Route::get('level-exam', [LevelExamController::class, 'show']);
         Route::post('level-exam/submit', [LevelExamController::class, 'submit']);
         Route::get('enrollments', [EnrollmentController::class, 'index']);
+        Route::prefix('checkout')->controller(CheckoutController::class)->group(function () {
+            Route::get('/', 'pending');
+            Route::post('/', 'start')->middleware('throttle:6,1,checkout-start');
+            Route::get('{attempt}', 'show')->whereUuid('attempt');
+            Route::post('{attempt}/sync', 'sync')->whereUuid('attempt')->middleware('throttle:30,1,checkout-sync');
+            Route::post('{attempt}/cancel', 'cancel')->whereUuid('attempt')->middleware('throttle:6,1,checkout-cancel');
+        });
         Route::get('subscriptions', [StudentBillingController::class, 'subscriptions']);
         Route::post('subscriptions', [StudentBillingController::class, 'requestPlan'])->middleware('throttle:6,1');
         Route::get('payments', [StudentBillingController::class, 'payments']);

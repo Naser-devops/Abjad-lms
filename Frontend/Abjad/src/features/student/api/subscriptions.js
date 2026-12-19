@@ -4,7 +4,7 @@ export async function getPlans(page = 1, billingCycle = '') {
   const response = await api.get('/api/plans', {
     params: { page: page, per_page: 10, billing_cycle: billingCycle || undefined },
   })
-  return response.data.data
+  return { ...response.data.data, billingMode: response.data.billing_mode }
 }
 
 export async function getSubscriptions(status, page = 1) {
