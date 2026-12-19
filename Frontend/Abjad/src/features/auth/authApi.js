@@ -17,6 +17,14 @@ export async function registerStudent(values) {
   await api.post('/api/register/student', values)
 }
 
+export function signInStudentWithGoogle(registration, course) {
+  const url = api.getUri({
+    url: '/api/student/google/redirect',
+    params: { page: registration ? 'register' : 'login', course },
+  })
+  window.location.assign(url)
+}
+
 export async function signOut(role) {
   await getCsrfCookie()
   await api.post('/api/' + role + '/logout')

@@ -4,6 +4,10 @@
   "logout": "Log out",
   "loginIntro": "Log in to your Abjad student account.",
   "registerIntro": "Create your Abjad student account.",
+  "continueWithGoogle": "Continue with Google",
+  "googleAccountExists": "This email already has an Abjad account. Use your existing sign-in method.",
+  "googleUnavailable": "Google sign-in is unavailable. You can continue with email.",
+  "googleFailed": "Google sign-in did not complete. Try again or continue with email.",
   "fields": {
     "name": "Name",
     "email": "Email address",

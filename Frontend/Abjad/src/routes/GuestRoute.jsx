@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Loader from '../components/feedback/Loader'
 import GeneralError from '../features/public/components/GeneralError'
@@ -11,6 +11,7 @@ export default function GuestRoute() {
   const dispatch = useDispatch()
   const { status, role } = useSelector(state => state.auth)
   const location = useLocation()
+  const [query] = useSearchParams()
 
   if (status === 'checking') return <Loader />
   if (status === 'checkError') {
@@ -20,7 +21,8 @@ export default function GuestRoute() {
     if (role === 'admin') return <Navigate to="/admin/dashboard" replace />
     if (role === 'instructor') return <Navigate to="/instructor" replace />
     if (role === 'student') {
-      return <Navigate to="/student/placement" replace state={{ course: courseReturnPath(location.state?.from) }} />
+      const from = query.get('google') === 'signed-in' ? query.get('course') : location.state?.from
+      return <Navigate to="/student/placement" replace state={{ course: courseReturnPath(from) }} />
     }
     return <Navigate to="/" replace />
   }

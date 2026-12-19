@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Button from '../../../components/common/Button'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Input from '../../../components/forms/Input'
-import { registerStudent, signIn } from '../authApi'
+import { registerStudent, signIn, signInStudentWithGoogle } from '../authApi'
 import { rememberSessionRole, signedIn } from '../authSlice'
 import { courseReturnPath } from '../courseReturnPath'
 
@@ -14,11 +14,18 @@ export default function AccountPage({ registration = false }) {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const location = useLocation()
+  const [query] = useSearchParams()
+  const google = query.get('google')
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(() => {
+    if (google === 'account-exists') return 'googleAccountExists'
+    if (google === 'unavailable') return 'googleUnavailable'
+    if (google === 'failed') return 'googleFailed'
+    return ''
+  })
   const [fieldErrors, setFieldErrors] = useState({})
   const displayError = field => fieldErrors[field] ? t('fields.' + field + 'Error') : undefined
-  const returnPath = courseReturnPath(location.state?.from)
+  const returnPath = courseReturnPath(location.state?.from ?? query.get('course'))
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -94,6 +101,12 @@ export default function AccountPage({ registration = false }) {
           autoComplete="new-password" required disabled={busy} error={displayError('password_confirmation')} />}
         <Button type="submit" loading={busy} fullWidth>{t(registration ? 'register' : 'login')}</Button>
       </form>
+      <Button variant="outline" fullWidth disabled={busy} onClick={() => {
+        setBusy(true)
+        signInStudentWithGoogle(registration, returnPath)
+      }}>
+        {t('continueWithGoogle')}
+      </Button>
       <div className="flex flex-wrap gap-x-3 gap-y-2 text-sm">
         <Link to={registration ? '/login' : '/register'} state={{ from: returnPath }}
           className="font-semibold text-primary hover:underline">
