@@ -35,6 +35,32 @@ Start the frontend with `npm run dev` from `Frontend/Abjad`. With default
 settings, Vite uses `http://localhost:5173` and calls Laravel at
 `http://localhost:8000`.
 
+## Demo data
+
+From `Backend/Abjad`, migrate the local database before loading the sample data.
+The demo seeder reuses the existing placement test seeder and can be rerun
+without resetting existing records.
+
+```sh
+php artisan migrate
+php artisan db:seed --class=DemoSeeder
+```
+
+All demo accounts use `AbjadDemo2026!`. The seeder runs only in local and
+testing environments.
+
+| Demo account | Email | Sign-in page |
+| --- | --- | --- |
+| Student with a subscription and course progress | `student@abjad.test` | `/login` |
+| Student ready to take the placement test | `placement@abjad.test` | `/login` |
+| Student eligible for the beginner level exam on a fresh demo database | `graduate@abjad.test` | `/login` |
+| Approved instructor | `instructor@abjad.test` | `/instructor/login` |
+| Administrator | `admin@abjad.test` | `/admin/login` |
+
+The sample payment and withdrawal are database records for display. The sample
+lessons link to public videos by [Arabic 101](https://www.youtube.com/watch?v=j9BwXWpzB1Y)
+and [ArabicPod101](https://www.youtube.com/watch?v=hEApCv1bIeg).
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
