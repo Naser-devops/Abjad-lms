@@ -12,7 +12,7 @@ export default function DataTable({
   if (!rows.length) return empty ?? <EmptyState />
 
   // Contain wide tables and let keyboard users scroll the region.
-  return <div className={`max-w-full overflow-x-auto rounded-sm ${className}`}
+  return <div className={`ui-table-wrap max-w-full overflow-x-auto rounded-sm ${className}`}
     role="region" tabIndex={0} aria-label={label}>
     <table className="w-full text-start text-sm" aria-label={label} {...props}>
       <thead className="bg-background text-muted">

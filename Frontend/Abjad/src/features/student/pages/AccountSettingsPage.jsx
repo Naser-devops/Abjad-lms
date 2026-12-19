@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useDispatch } from 'react-redux'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -9,22 +10,57 @@ import Input from '../../../components/forms/Input'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import { getStudentProfile, updateStudentProfile } from '../api/profile'
+import { signedIn } from '../../auth/authSlice'
+import Avatar from '../../../components/common/Avatar'
+import getAvatarUrl from '../../../utils/getAvatarUrl'
 
 export default function AccountSettingsPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const dispatch = useDispatch()
+  const fileInput = useRef(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [nationality, setNationality] = useState('')
   const [nativeLanguage, setNativeLanguage] = useState('')
   const [image, setImage] = useState('')
+  const [imageFile, setImageFile] = useState(null)
+  const [preview, setPreview] = useState('')
+  const [invalidImage, setInvalidImage] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [errorKey, setErrorKey] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [reload, setReload] = useState(0)
+
+  useEffect(() => {
+    return () => { if (preview) URL.revokeObjectURL(preview) }
+  }, [preview])
+
+  function selectImage(event) {
+    const file = event.target.files?.[0]
+    setImageFile(null)
+    setPreview('')
+    setInvalidImage(false)
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3 * 1024 * 1024) {
+      setInvalidImage(true)
+      event.target.value = ''
+      return
+    }
+    setImageFile(file)
+    setPreview(URL.createObjectURL(file))
+  }
+
+  function changeImagePath(event) {
+    setImage(event.target.value)
+    setImageFile(null)
+    setPreview('')
+    setInvalidImage(false)
+    if (fileInput.current) fileInput.current.value = ''
+  }
 
   useEffect(() => {
     let active = true
@@ -62,7 +98,7 @@ export default function AccountSettingsPage() {
 
   async function saveProfile(event) {
     event.preventDefault()
-    if (saving) return
+    if (saving || invalidImage) return
     setErrorKey('')
     setFieldErrors({})
     if (!name.trim()) {
@@ -72,14 +108,23 @@ export default function AccountSettingsPage() {
 
     setSaving(true)
     try {
-      // Send only the fields accepted by the profile update endpoint.
-      await updateStudentProfile({
+      const fields = {
         name: name.trim(),
         phone: phone.trim() || null,
         nationality: nationality.trim() || null,
         native_language: nativeLanguage.trim() || null,
         image: image.trim() || null,
-      })
+      }
+      let payload = fields
+      if (imageFile) {
+        payload = new FormData()
+        for (const [key, value] of Object.entries(fields)) {
+          if (key !== 'image') payload.append(key, value || '')
+        }
+        payload.append('image', imageFile)
+      }
+      const account = await updateStudentProfile(payload)
+      dispatch(signedIn({ role: 'student', account }))
       toast.success(t('profileSaved'))
       navigate('/student/profile')
     } catch (error) {
@@ -118,8 +163,12 @@ export default function AccountSettingsPage() {
               <Input label={t('profilePhone')} type="tel" value={phone} onChange={event => setPhone(event.target.value)} maxLength={30} error={fieldErrors.phone} disabled={saving} />
               <Input label={t('profileNationality')} value={nationality} onChange={event => setNationality(event.target.value)} maxLength={100} error={fieldErrors.nationality} disabled={saving} />
               <Input label={t('profileNativeLanguage')} value={nativeLanguage} onChange={event => setNativeLanguage(event.target.value)} maxLength={100} error={fieldErrors.native_language} disabled={saving} />
-              <Input label={t('profileImage')} hint={t('profileImageHint')} value={image} onChange={event => setImage(event.target.value)} maxLength={255} error={fieldErrors.image} disabled={saving} />
+              <Input label={t('profileImagePath')} hint={t('profileImagePathHint')} value={image} onChange={changeImagePath} maxLength={255} disabled={saving} />
+              <Input ref={fileInput} label={t('profileImage')} type="file" accept="image/jpeg,image/png,image/webp"
+                hint={t('profileImageHint')} onChange={selectImage} disabled={saving}
+                error={invalidImage ? t('profileImageInvalid') : fieldErrors.image} />
             </div>
+            {(preview || getAvatarUrl(image)) && <Avatar size={64} name={t('profileImagePreview')} src={preview || getAvatarUrl(image)} />}
             <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" loading={saving}>{t('profileSave')}</Button>
               <Link className="font-semibold text-primary underline" to="/student/profile">{t('cancel')}</Link>

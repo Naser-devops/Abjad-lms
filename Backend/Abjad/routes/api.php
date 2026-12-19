@@ -302,6 +302,7 @@ Route::group([], function () {
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('dashboard', [AdminDashboardController::class, 'admin']);
         Route::get('plans', [AdminPlanController::class, 'plans']);
+        Route::get('subscriptions', [StudentBillingController::class, 'records']);
         Route::get('subscription-requests', [StudentBillingController::class, 'pending']);
         Route::patch('subscription-requests/{subscription}', [StudentBillingController::class, 'review']);
         Route::post('plans', [AdminPlanController::class, 'storePlan']);

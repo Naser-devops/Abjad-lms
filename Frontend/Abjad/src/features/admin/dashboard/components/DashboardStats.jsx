@@ -1,31 +1,18 @@
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Users, GraduationCap, ClipboardList, Wallet, UserCheck } from 'lucide-react'
+import { BookOpen, GraduationCap, ListChecks, UserCheck } from 'lucide-react'
 import StatCard from '../../../../components/common/StatCard'
 
-function DashboardStats({ data, loading }) {
-    const { t } = useTranslation('adminDashboard')
-    const stats = [
-        { label: t('totalUsers'), value: data?.total_users, icon: Users },
-        { label: t('totalStudents'), value: data?.total_students, icon: GraduationCap },
-        { label: t('totalInstructors'), value: data?.total_instructors, icon: UserCheck },
-        { label: t('totalCourses'), value: data?.total_courses, icon: BookOpen },
-        { label: t('totalEnrollments'), value: data?.total_enrollments, icon: ClipboardList },
-        { label: t('confirmedRevenue'), value: data?.confirmed_revenue, icon: Wallet },
-    ]
+export default function DashboardStats({ data, loading }) {
+  const { t } = useTranslation('adminDashboard')
+  const stats = [
+    { label: t('totalStudents'), value: data?.total_students, icon: GraduationCap },
+    { label: t('common:dashboardUi.approvedInstructors'), value: data?.approved_instructors, icon: UserCheck },
+    { label: t('common:dashboardUi.publishedCourses'), value: data?.published_courses, icon: BookOpen },
+    { label: t('totalEnrollments'), value: data?.total_enrollments, icon: ListChecks },
+  ]
 
-    return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {stats.map((stat) => (
-                <StatCard
-                    key={stat.label}
-                    label={stat.label}
-                    value={stat.value}
-                    icon={<stat.icon size={20} />}
-                    loading={loading}
-                />
-            ))}
-        </div>
-    )
+  return <div className="dashboard-stats">
+    {stats.map(({ label, value, icon: Icon }) => <StatCard key={label} label={label}
+      value={value} loading={loading} icon={<Icon size={20} />} />)}
+  </div>
 }
-
-export default DashboardStats

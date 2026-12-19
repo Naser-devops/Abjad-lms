@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Button from '../../../components/common/Button'
 import PageHeader from '../../../components/common/PageHeader'
 import Select from '../../../components/forms/Select'
@@ -8,17 +8,20 @@ import EmptyState from '../../../components/feedback/EmptyState'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import Pagination from '../../../components/tables/Pagination'
+import ConfirmDialog from '../../../components/feedback/ConfirmDialog'
 import SubscriptionCard from '../components/SubscriptionCard'
 import api, { getCsrfCookie } from '../../../api/axios'
 import { getCurrentSubscription, getPlans, getSubscriptions } from '../api/subscriptions'
 
 export default function SubscriptionPlansPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [cycle, setCycle] = useState('')
   const [page, setPage] = useState(1)
   const [plans, setPlans] = useState(null)
   const [current, setCurrent] = useState(null)
   const [pending, setPending] = useState(null)
+  const [selectedPlan, setSelectedPlan] = useState(null)
   const [ready, setReady] = useState(false)
   const [sending, setSending] = useState(false)
   const [requestError, setRequestError] = useState('')
@@ -86,11 +89,15 @@ export default function SubscriptionPlansPage() {
     try {
       await getCsrfCookie()
       const response = await api.post('/api/student/subscriptions', { plan_id: planId })
-      setPending(response.data.data)
-    } catch {
-      setRequestError('planRequestError')
+      if (response.data.data?.status !== 'active') throw new Error('Unexpected subscription status')
+      navigate('/student/subscription', { state: { subscriptionActivated: true } })
+    } catch (error) {
+      const status = error.response?.status
+      setRequestError(status === 402 ? 'billingPaymentRequired'
+        : status === 409 ? 'billingSubscriptionExists' : 'planRequestError')
     } finally {
       setSending(false)
+      setSelectedPlan(null)
     }
   }
 
@@ -107,8 +114,8 @@ export default function SubscriptionPlansPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('billingPlans')} />
-      <p className="text-muted">{t('manualPlanNotice')}</p>
-      {pending && <p role="status">{t('planRequestPending')}</p>}
+      <p className="text-muted">{t('billingActivationNotice')}</p>
+      {pending && <p role="status">{t('billingLegacyPending')}</p>}
       {(pending || requestError) && <Button variant="outline" onClick={retry}>{t('retry')}</Button>}
       {requestError && <ErrorMessage>{t(requestError)}</ErrorMessage>}
       <Select label={t('billingCycle')} value={cycle} onChange={changeCycle}>
@@ -125,13 +132,18 @@ export default function SubscriptionPlansPage() {
           <div key={plan.id} className="space-y-3">
             <SubscriptionCard plan={plan} current={current?.plan_id === plan.id} />
             {ready && !current && !pending && (
-              <Button disabled={sending} onClick={() => requestPlan(plan.id)}>{t('requestPlan')}</Button>
+              <Button disabled={sending} onClick={() => setSelectedPlan(plan)}>{t('requestPlan')}</Button>
             )}
           </div>
         ))}
       </div>}
       {plans && <Pagination meta={plans} onPageChange={changePage} />}
       <Link className="font-semibold text-primary underline" to="/student/subscription">{t('billingMySubscription')}</Link>
+      <ConfirmDialog open={Boolean(selectedPlan)} title={t('requestPlan')} busy={sending}
+        onClose={() => !sending && setSelectedPlan(null)} onConfirm={() => requestPlan(selectedPlan.id)}
+        confirmLabel={t('requestPlan')} confirmVariant="primary">
+        <p>{t('billingActivationConfirm', { plan: selectedPlan?.name })}</p>
+      </ConfirmDialog>
     </div>
   )
 }

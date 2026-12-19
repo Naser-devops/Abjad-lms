@@ -2,18 +2,22 @@ import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { LogOut } from 'lucide-react'
 import Button from '../../../components/common/Button'
+import Avatar from '../../../components/common/Avatar'
+import getAvatarUrl from '../../../utils/getAvatarUrl'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import { signOut } from '../authApi'
 import { rememberSessionRole, signedOut } from '../authSlice'
 
-export default function AuthActions({ studentPath }) {
+export default function AuthActions({ studentPath, sidebar }) {
   const { t } = useTranslation('auth')
   const { status, account, role } = useSelector(state => state.auth)
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [failedImage, setFailedImage] = useState('')
 
   async function handleSignOut() {
     setBusy(true)
@@ -47,8 +51,18 @@ export default function AuthActions({ studentPath }) {
     )
   }
 
+  if (sidebar) return <div>
+    <button type="button" className="dashboard-nav-item" onClick={handleSignOut} disabled={busy} aria-label={t('logout')}>
+      <LogOut size={18} aria-hidden /><span>{t('logout')}</span>
+    </button>
+    {failed && <ErrorMessage>{t('logoutError')}</ErrorMessage>}
+  </div>
+
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {role === 'student' && <span onErrorCapture={() => setFailedImage(getAvatarUrl(account.image))}>
+        <Avatar size={32} name={account.name} src={failedImage === getAvatarUrl(account.image) ? undefined : getAvatarUrl(account.image)} />
+      </span>}
       <span className="max-w-36 truncate text-sm text-muted" dir="auto">{account.name}</span>
       {role === 'student' && studentPath && <Link className={linkStyle} to={studentPath}>{t('navigation:placement')}</Link>}
       {role === 'admin' && <Link className={linkStyle} to="/admin/dashboard">{t('navigation:dashboard')}</Link>}

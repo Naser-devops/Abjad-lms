@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Instructor\GoogleOAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class AuthController extends Controller
 {
@@ -111,9 +112,34 @@ class AuthController extends Controller
         $rules = ['name' => 'sometimes|required|string|max:100', 'image' => 'nullable|string|max:255'];
         if ($account instanceof User) {
             $rules += ['phone' => 'nullable|string|max:30', 'nationality' => 'nullable|string|max:100', 'native_language' => 'nullable|string|max:100'];
+            if ($request->file('image') !== null) {
+                $rules['image'] = 'required|file|image|mimes:jpg,jpeg,png,webp|max:3072';
+            }
         }
 
-        $account->update($request->validate($rules));
+        $data = $request->validate($rules);
+        $newImage = null;
+        $oldImage = $account->image;
+        if ($account instanceof User && $request->file('image') !== null) {
+            $newImage = $request->file('image')->store('student/'.$account->id.'/profile', 'public');
+            abort_unless($newImage, 500, 'Image could not be stored.');
+            $data['image'] = $newImage;
+        }
+        try {
+            $account->update($data);
+        } catch (\Throwable $error) {
+            if ($newImage) {
+                Storage::disk('public')->delete($newImage);
+            }
+            throw $error;
+        }
+        // Only remove an image previously stored in this student's own folder.
+        if ($account instanceof User && array_key_exists('image', $data) && $oldImage !== $data['image']) {
+            $folder = 'student/'.$account->id.'/profile/';
+            if (is_string($oldImage) && $oldImage === $folder.basename($oldImage)) {
+                Storage::disk('public')->delete($oldImage);
+            }
+        }
 
         return response()->json(['success' => true, 'data' => $account->fresh()]);
     }

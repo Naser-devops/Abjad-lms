@@ -38,8 +38,8 @@ export default function LevelExamPage() {
     <PageHeader title={t('levelExam')}/>
     {error&&<Card><p role="alert" className="text-error">{t('examError')}</p><Button variant="outline" onClick={retry}>{t('common:retry')}</Button></Card>}
     {!data&&!error&&<Card><Skeleton lines={4}/></Card>}
-    {data&&!result&&<Card className="space-y-3"><h2>{data.level?.name}</h2><p>{t('requiredCourses')}: {data.completed_courses}/{data.required_courses}</p>{!data.eligible&&!result&&<p>{t('exam_'+data.reason)}</p>}</Card>}
-    {result?<Card className="space-y-3"><h2>{t(result.is_passed?'passed':'failed')}</h2><p>{t('score')}: {result.score}%</p><p>{t('level')}: {result.level?.name}</p><Button onClick={retry}>{t('back')}</Button></Card>:
+    {data&&!result&&<Card className="space-y-3"><h2>{data.level?.name&&t('common:levelNames.'+data.level.name,data.level.name)}</h2><p>{t('requiredCourses')}: {data.completed_courses}/{data.required_courses}</p>{!data.eligible&&!result&&<p>{t('exam_'+data.reason)}</p>}</Card>}
+    {result?<Card className="space-y-3"><h2>{t(result.is_passed?'passed':'failed')}</h2><p>{t('score')}: {result.score}%</p><p>{t('level')}: {result.level?.name&&t('common:levelNames.'+result.level.name,result.level.name)}</p><Button onClick={retry}>{t('back')}</Button></Card>:
     data?.eligible&&<Card title={data.exam.title}><form className="space-y-5" onSubmit={submit}>
       <p>{t('passingScore')}: {data.exam.passing_score}%</p>
       {data.exam.questions.map(q=><fieldset key={q.id} className="border border-border rounded-md p-3 space-y-2"><legend dir="auto">{q.question_text}</legend>
