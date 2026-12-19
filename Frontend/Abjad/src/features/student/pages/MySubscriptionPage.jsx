@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import Badge from '../../../components/common/Badge'
 import Button from '../../../components/common/Button'
 import Card from '../../../components/common/Card'
@@ -15,6 +15,7 @@ import { getSubscriptions } from '../api/subscriptions'
 
 export default function MySubscriptionPage() {
   const { t } = useTranslation()
+  const location = useLocation()
   const [subscriptions, setSubscriptions] = useState(null)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -60,6 +61,7 @@ export default function MySubscriptionPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('navigation:subscriptions')} />
+      {location.state?.subscriptionActivated && <p role="status" className="text-success">{t('billingActivationSuccess')}</p>}
       {loading && <Loader />}
       {errorKey && <div className="space-y-3"><ErrorMessage>{t(errorKey)}</ErrorMessage><Button variant="outline" onClick={retry}>{t('retry')}</Button></div>}
       {!loading && !errorKey && subscriptions?.data.length === 0 && <EmptyState title={t('billingNoCurrent')} description={t('billingExploreHint')}

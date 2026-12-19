@@ -8,12 +8,13 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
 class BillingController extends Controller
 {
-    // A request has no service period until an administrator confirms it.
+    // Demo plans start immediately. Real paid plans require a verified payment.
     public function requestPlan(Request $request)
     {
         $data = $request->validate(['plan_id' => 'required|integer']);
@@ -23,16 +24,33 @@ class BillingController extends Controller
             $plan = SubscriptionPlan::where('is_active', true)->lockForUpdate()->findOrFail($data['plan_id']);
             abort_if($user->subscriptions()->where('status', 'pending')->exists()
                 || $this->hasAccessPeriod($user), 409, 'A request or subscription already exists.');
+            abort_unless($this->canActivateWithoutPayment($plan), 402, 'Payment verification is required.');
 
             $subscription = new Subscription;
             $subscription->plan_id = $plan->id;
-            $subscription->starts_at = $subscription->ends_at = now();
+            $start = now();
+            $subscription->starts_at = $start;
+            $subscription->ends_at = $this->periodEnd($start, $plan);
             $subscription->auto_renew = false;
-            $subscription->status = 'pending';
+            $subscription->status = 'active';
             $user->subscriptions()->save($subscription);
 
             return response()->json(['success' => true, 'data' => $subscription], 201);
         });
+    }
+
+    private function canActivateWithoutPayment(SubscriptionPlan $plan): bool
+    {
+        // Priced plans are simulated only in local/testing environments. Production
+        // must verify payment before activating any paid plan.
+        return ($plan->price !== null && (float) $plan->price === 0.0)
+            || app()->environment('local', 'testing');
+    }
+
+    private function periodEnd(Carbon $start, SubscriptionPlan $plan): Carbon
+    {
+        return $plan->billing_cycle === 'yearly'
+            ? $start->copy()->addYearNoOverflow() : $start->copy()->addMonthNoOverflow();
     }
 
     private function hasAccessPeriod(User $user): bool
@@ -71,10 +89,10 @@ class BillingController extends Controller
                 $plan = SubscriptionPlan::lockForUpdate()->findOrFail($pending->plan_id);
                 abort_if($user->trashed() || $user->status !== 'active' || ! $plan->is_active
                     || $this->hasAccessPeriod($user), 409, 'Check the account, plan and existing subscriptions.');
+                abort_unless($this->canActivateWithoutPayment($plan), 402, 'Payment verification is required.');
                 $start = now();
                 $pending->starts_at = $start;
-                $pending->ends_at = $plan->billing_cycle === 'yearly'
-                    ? $start->copy()->addYearNoOverflow() : $start->copy()->addMonthNoOverflow();
+                $pending->ends_at = $this->periodEnd($start, $plan);
                 $pending->status = 'active';
             } else {
                 $pending->status = 'cancelled';
@@ -84,6 +102,16 @@ class BillingController extends Controller
 
             return response()->json(['success' => true, 'data' => $pending]);
         });
+    }
+
+    // Administrative history includes active subscriptions and legacy requests.
+    public function records(Request $request)
+    {
+        $request->validate(['page' => 'nullable|integer|min:1']);
+        $records = Subscription::with(['user:id,name,email', 'subscriptionPlan:id,name,billing_cycle'])
+            ->orderByDesc('created_at')->orderByDesc('id')->paginate(10);
+
+        return response()->json(['success' => true, 'data' => $records]);
     }
 
     public function subscriptions(Request $request)
