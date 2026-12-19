@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Button from '../../../components/common/Button'
 import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Input from '../../../components/forms/Input'
-import Select from '../../../components/forms/Select'
-import { registerAccount, signIn } from '../authApi'
+import { registerStudent, signIn } from '../authApi'
 import { rememberSessionRole, signedIn } from '../authSlice'
 import { courseReturnPath } from '../courseReturnPath'
 
@@ -15,10 +14,6 @@ export default function AccountPage({ registration = false }) {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const location = useLocation()
-  const [query] = useSearchParams()
-  const preferredRole = query.get('role') || location.state?.role
-  const roles = registration ? ['student', 'instructor'] : ['student', 'instructor', 'admin']
-  const [role, setRole] = useState(roles.includes(preferredRole) ? preferredRole : 'student')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -48,13 +43,13 @@ export default function AccountPage({ registration = false }) {
     setBusy(true)
     try {
       if (registration) {
-        await registerAccount(role, { name, email, password, password_confirmation: confirmation })
+        await registerStudent({ name, email, password, password_confirmation: confirmation })
         navigate('/login', {
           replace: true,
-          state: { registered: true, email, role, from: returnPath },
+          state: { registered: true, email, from: returnPath },
         })
       } else {
-        const session = await signIn({ email, password, role })
+        const session = await signIn({ email, password, role: 'student' })
         rememberSessionRole(session.role)
         dispatch(signedIn(session))
       }
@@ -88,8 +83,6 @@ export default function AccountPage({ registration = false }) {
       {!registration && location.state?.registered && <p role="status" className="text-success">{t('registered')}</p>}
       {message && <ErrorMessage>{t(message)}</ErrorMessage>}
       <form className="grid gap-4" onSubmit={handleSubmit}>
-        <Select label={t('role')} value={role} onChange={event => setRole(event.target.value)} disabled={busy}
-          options={roles.map(option => ({ value: option, label: t('roles.' + option) }))} />
         {registration && <Input name="name" label={t('fields.name')} autoComplete="name"
           maxLength={100} required disabled={busy} error={displayError('name')} />}
         <Input name="email" type="email" label={t('fields.email')} autoComplete="email" dir="ltr"
@@ -102,7 +95,7 @@ export default function AccountPage({ registration = false }) {
         <Button type="submit" loading={busy} fullWidth>{t(registration ? 'register' : 'login')}</Button>
       </form>
       <div className="flex flex-wrap gap-x-3 gap-y-2 text-sm">
-        <Link to={registration ? '/login' : '/register'} state={{ role, from: returnPath }}
+        <Link to={registration ? '/login' : '/register'} state={{ from: returnPath }}
           className="font-semibold text-primary hover:underline">
           {t(registration ? 'existingAccount' : 'needAccount')}
         </Link>
