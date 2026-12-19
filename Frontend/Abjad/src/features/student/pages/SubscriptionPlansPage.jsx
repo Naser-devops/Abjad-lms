@@ -9,6 +9,8 @@ import ErrorMessage from '../../../components/feedback/ErrorMessage'
 import Loader from '../../../components/feedback/Loader'
 import Pagination from '../../../components/tables/Pagination'
 import ConfirmDialog from '../../../components/feedback/ConfirmDialog'
+import { planAction, stripeLink } from '../utils/checkout'
+import formatCurrency from '../../../utils/formatCurrency'
 import SubscriptionCard from '../components/SubscriptionCard'
 import api, { getCsrfCookie } from '../../../api/axios'
 import { getCurrentSubscription, getPlans, getSubscriptions } from '../api/subscriptions'
@@ -21,6 +23,7 @@ export default function SubscriptionPlansPage() {
   const [plans, setPlans] = useState(null)
   const [current, setCurrent] = useState(null)
   const [pending, setPending] = useState(null)
+  const [checkout, setCheckout] = useState(null)
   const [selectedPlan, setSelectedPlan] = useState(null)
   const [ready, setReady] = useState(false)
   const [sending, setSending] = useState(false)
@@ -28,6 +31,11 @@ export default function SubscriptionPlansPage() {
   const [currentError, setCurrentError] = useState(false)
   const [errorKey, setErrorKey] = useState('')
   const [reload, setReload] = useState(0)
+
+  const mode = plans?.billingMode
+  const actionLabel = plan => t({
+    stripe: 'checkoutPay', free: 'checkoutFree', demo: 'requestPlan', unavailable: 'billingPurchaseUnavailable',
+  }[planAction(plan, mode)])
 
   useEffect(() => {
     let active = true
@@ -55,8 +63,11 @@ export default function SubscriptionPlansPage() {
     let active = true
     async function loadCurrent() {
       try {
-        const [subscription, requests] = await Promise.all([getCurrentSubscription(), getSubscriptions('pending')])
+        const [subscription, requests, attempt] = await Promise.all([
+          getCurrentSubscription(), getSubscriptions('pending'), api.get('/api/student/checkout'),
+        ])
         if (active) {
+          setCheckout(attempt.data.data)
           setCurrent(subscription)
           setPending(requests.data[0] ?? null)
           setReady(true)
@@ -82,19 +93,28 @@ export default function SubscriptionPlansPage() {
     setPage(newPage)
   }
 
-  async function requestPlan(planId) {
-    if (!ready || current || pending || sending) return
+  async function requestPlan(plan) {
+    const action = planAction(plan, mode)
+    if (!ready || current || pending || checkout || sending || action === 'unavailable') return
     setSending(true)
     setRequestError('')
     try {
       await getCsrfCookie()
-      const response = await api.post('/api/student/subscriptions', { plan_id: planId })
+      if (action === 'stripe') {
+        const { data } = await api.post('/api/student/checkout', { plan_id: plan.id }, { timeout: 30000 })
+        const url = stripeLink(data.data)
+        if (url) window.location.assign(url)
+        else navigate('/student/checkout/' + data.data.id)
+        return
+      }
+      const response = await api.post('/api/student/subscriptions', { plan_id: plan.id })
       if (response.data.data?.status !== 'active') throw new Error('Unexpected subscription status')
       navigate('/student/subscription', { state: { subscriptionActivated: true } })
     } catch (error) {
       const status = error.response?.status
       setRequestError(status === 402 ? 'billingPaymentRequired'
-        : status === 409 ? 'billingSubscriptionExists' : 'planRequestError')
+        : action === 'stripe' ? 'checkoutRetry'
+          : status === 409 ? 'billingSubscriptionExists' : 'planRequestError')
     } finally {
       setSending(false)
       setSelectedPlan(null)
@@ -114,7 +134,10 @@ export default function SubscriptionPlansPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t('billingPlans')} />
-      <p className="text-muted">{t('billingActivationNotice')}</p>
+      {plans && <p className="text-muted">{t(mode === 'stripe_sandbox' ? 'checkoutNotice'
+        : mode === 'demo' ? 'billingActivationNotice' : 'checkoutDisabled')}</p>}
+      {checkout && <Link className="inline-block font-semibold text-primary underline"
+        to={'/student/checkout/' + checkout.id}>{t('checkoutPending', { plan: checkout.plan })}</Link>}
       {pending && <p role="status">{t('billingLegacyPending')}</p>}
       {(pending || requestError) && <Button variant="outline" onClick={retry}>{t('retry')}</Button>}
       {requestError && <ErrorMessage>{t(requestError)}</ErrorMessage>}
@@ -131,18 +154,21 @@ export default function SubscriptionPlansPage() {
         {plans.data.filter(plan => plan.is_active === true).map(plan => (
           <div key={plan.id} className="space-y-3">
             <SubscriptionCard plan={plan} current={current?.plan_id === plan.id} />
-            {ready && !current && !pending && (
-              <Button disabled={sending} onClick={() => setSelectedPlan(plan)}>{t('requestPlan')}</Button>
+            {ready && !current && !pending && !checkout && (
+              <Button disabled={sending || planAction(plan, mode) === 'unavailable'}
+                onClick={() => setSelectedPlan(plan)}>{actionLabel(plan)}</Button>
             )}
           </div>
         ))}
       </div>}
       {plans && <Pagination meta={plans} onPageChange={changePage} />}
       <Link className="font-semibold text-primary underline" to="/student/subscription">{t('billingMySubscription')}</Link>
-      <ConfirmDialog open={Boolean(selectedPlan)} title={t('requestPlan')} busy={sending}
-        onClose={() => !sending && setSelectedPlan(null)} onConfirm={() => requestPlan(selectedPlan.id)}
-        confirmLabel={t('requestPlan')} confirmVariant="primary">
-        <p>{t('billingActivationConfirm', { plan: selectedPlan?.name })}</p>
+      <ConfirmDialog open={Boolean(selectedPlan)} title={actionLabel(selectedPlan)} busy={sending}
+        onClose={() => !sending && setSelectedPlan(null)} onConfirm={() => requestPlan(selectedPlan)}
+        confirmLabel={actionLabel(selectedPlan)} confirmVariant="primary">
+        <p>{planAction(selectedPlan, mode) === 'stripe'
+          ? t('checkoutConfirm', { plan: selectedPlan.name, price: formatCurrency(Number(selectedPlan.price), 'USD') })
+          : t('billingActivationConfirm', { plan: selectedPlan?.name })}</p>
       </ConfirmDialog>
     </div>
   )

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Public;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\SubscriptionPlan;
+use App\Services\Billing\StripeGateway;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -25,7 +26,7 @@ class PlanController extends Controller
         }
         $query->orderBy($data['sort_by'] ?? 'price', $data['sort_dir'] ?? 'asc')->orderBy('id');
 
-        return response()->json(['success' => true, 'data' => $query->paginate($data['per_page'] ?? 10)->withQueryString()]);
+        return response()->json(['success' => true, 'billing_mode' => StripeGateway::mode(), 'data' => $query->paginate($data['per_page'] ?? 10)->withQueryString()]);
     }
 
     public function showPlan(SubscriptionPlan $plan)

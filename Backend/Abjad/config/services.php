@@ -14,6 +14,13 @@ return [
     |
     */
 
+    'stripe' => [
+        'mode' => env('ABJAD_BILLING_MODE', 'demo'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'frontend' => env('FRONTEND_URL', 'http://localhost:5173'),
+    ],
+
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],

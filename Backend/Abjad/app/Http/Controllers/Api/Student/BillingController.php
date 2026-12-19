@@ -8,9 +8,10 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use App\Services\Billing\StripeGateway;
+use App\Services\Billing\SubscriptionAccess;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BillingController extends Controller
 {
@@ -22,15 +23,14 @@ class BillingController extends Controller
         return DB::transaction(function () use ($request, $data) {
             $user = User::lockForUpdate()->findOrFail($request->user()->id);
             $plan = SubscriptionPlan::where('is_active', true)->lockForUpdate()->findOrFail($data['plan_id']);
-            abort_if($user->subscriptions()->where('status', 'pending')->exists()
-                || $this->hasAccessPeriod($user), 409, 'A request or subscription already exists.');
+            abort_if(SubscriptionAccess::unavailable($user) || SubscriptionAccess::reserved($user), 409, 'A request or subscription already exists.');
             abort_unless($this->canActivateWithoutPayment($plan), 402, 'Payment verification is required.');
 
             $subscription = new Subscription;
             $subscription->plan_id = $plan->id;
             $start = now();
             $subscription->starts_at = $start;
-            $subscription->ends_at = $this->periodEnd($start, $plan);
+            $subscription->ends_at = SubscriptionAccess::periodEnd($start, $plan->billing_cycle);
             $subscription->auto_renew = false;
             $subscription->status = 'active';
             $user->subscriptions()->save($subscription);
@@ -43,22 +43,7 @@ class BillingController extends Controller
     {
         // Priced plans are simulated only in local/testing environments. Production
         // must verify payment before activating any paid plan.
-        return ($plan->price !== null && (float) $plan->price === 0.0)
-            || app()->environment('local', 'testing');
-    }
-
-    private function periodEnd(Carbon $start, SubscriptionPlan $plan): Carbon
-    {
-        return $plan->billing_cycle === 'yearly'
-            ? $start->copy()->addYearNoOverflow() : $start->copy()->addMonthNoOverflow();
-    }
-
-    private function hasAccessPeriod(User $user): bool
-    {
-        return $user->subscriptions()->whereIn('status', ['active', 'trialing'])
-            ->where('ends_at', '>', now())
-            ->where(fn ($q) => $q->where('status', 'active')->orWhereNull('trial_ends_at')
-                ->orWhere('trial_ends_at', '>', now()))->exists();
+        return $plan->price === '0.00' || StripeGateway::mode() === 'demo';
     }
 
     private function manualRequests()
@@ -88,11 +73,11 @@ class BillingController extends Controller
             if ($data['decision'] === 'activate') {
                 $plan = SubscriptionPlan::lockForUpdate()->findOrFail($pending->plan_id);
                 abort_if($user->trashed() || $user->status !== 'active' || ! $plan->is_active
-                    || $this->hasAccessPeriod($user), 409, 'Check the account, plan and existing subscriptions.');
+                    || SubscriptionAccess::hasAccessPeriod($user) || SubscriptionAccess::reserved($user), 409, 'Check the account, plan and existing subscriptions.');
                 abort_unless($this->canActivateWithoutPayment($plan), 402, 'Payment verification is required.');
                 $start = now();
                 $pending->starts_at = $start;
-                $pending->ends_at = $this->periodEnd($start, $plan);
+                $pending->ends_at = SubscriptionAccess::periodEnd($start, $plan->billing_cycle);
                 $pending->status = 'active';
             } else {
                 $pending->status = 'cancelled';
