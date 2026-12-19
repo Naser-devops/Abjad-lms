@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Drawer from '../components/common/Drawer'
 import Logo from '../components/common/Logo'
@@ -14,7 +14,7 @@ function initialCompact() {
 }
 
 export default function DashboardLayout({
-  roleLabel, navigation, destinations = {}, onLogout, sidebarAccount, title, preview, ...slots
+  roleLabel, navigation, destinations = {}, onLogout, sidebarAccount, title, preview, homePath, ...slots
 }) {
   const { t } = useTranslation()
   const [compact, setCompact] = useState(initialCompact)
@@ -39,7 +39,8 @@ export default function DashboardLayout({
     .sort((a, b) => b[1].length - a[1].length)[0]?.[0]
   const pageTitle = current ? t('navigation:' + current)
     : location.pathname.split('/').filter(Boolean).at(-1)?.replaceAll('-', ' ')
-  const sidebar = { roleLabel, navigation, destinations, onLogout, sidebarAccount, onExpand: () => changeWidth(false), preview }
+  const sidebar = { roleLabel, navigation, destinations, onLogout, sidebarAccount, onExpand: () => changeWidth(false), preview, homePath }
+  const drawerLogo = homePath ? <Link to={homePath} aria-label={t('navigation:home')}><Logo /></Link> : <Logo />
 
   return <div className="dashboard-workspace">
     <a href="#workspace" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-surface">{t('skip')}</a>
@@ -47,7 +48,7 @@ export default function DashboardLayout({
       <Sidebar compact={compact} {...sidebar} />
     </aside>
     <Drawer open={drawerLocation === location.key} onClose={() => setDrawerLocation(null)}
-      className="dashboard-drawer" size="sidebar" title={<Logo />}>
+      className="dashboard-drawer" size="sidebar" title={drawerLogo}>
       <Sidebar mobile {...sidebar} />
     </Drawer>
     <div className="dashboard-content">

@@ -57,6 +57,7 @@ const studentDestinations = {
     browse: "/student/explore-courses",
     courses: "/student/my-courses",
     placement: "/student/placement-test",
+    ai: "/student/ai-tutor",
     myQuizzes: "/student/quizzes",
     levelExam: "/student/level-exam",
     profile: "/student/profile",
@@ -123,6 +124,7 @@ function AppRoutes() {
                     <Route path="my-courses" element={<MyCoursesPage browsePath={studentDestinations.browse} />} />
                     <Route path="my-courses/:enrollmentId/play" element={<CoursePlayerPage coursesPath={studentDestinations.courses} />} />
                     <Route path="placement-test" element={<PlacementTestPage />} />
+                    <Route path="ai-tutor" element={<TutorPage />} />
                     <Route path="placement-test/result" element={<PlacementResultPage />} />
                     <Route path="quizzes" element={<MyQuizzesPage />} />
                     <Route path="level-exam" element={<LevelExamPage />} />
