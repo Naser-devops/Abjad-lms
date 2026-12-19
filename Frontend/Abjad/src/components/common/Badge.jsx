@@ -12,7 +12,7 @@ const tones = {
 export default function Badge({ tone = 'neutral', icon, children, className = '', ...props }) {
   const { t } = useTranslation()
   const [color, Icon] = tones[tone]
-  return <span className={`inline-flex items-center gap-1 rounded-sm bg-surface px-2 py-1 text-sm font-medium ring-1 ring-border ${color} ${className}`} {...props}>
+  return <span className={`ui-badge ui-badge-${tone} inline-flex items-center gap-1 rounded-sm bg-surface px-2 py-1 text-sm font-medium ring-1 ring-border ${color} ${className}`} {...props}>
     {icon ?? <Icon size={16} />}{children ?? t(tone === 'neutral' ? 'info' : tone)}
   </span>
 }

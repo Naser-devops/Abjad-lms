@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import api from '../../../api/axios'
+import getAvatarUrl from '../../../utils/getAvatarUrl'
 import Avatar from '../../../components/common/Avatar'
 import Badge from '../../../components/common/Badge'
 import Card from '../../../components/common/Card'
@@ -11,27 +11,6 @@ import Loader from '../../../components/feedback/Loader'
 import formatDate from '../../../utils/formatDate'
 import { getPlacementResult } from '../api/placement'
 import { getStudentProfile } from '../api/profile'
-
-function getAvatarUrl(image) {
-  if (typeof image !== 'string' || !image.trim()) return ''
-  try {
-    const path = image.trim()
-    if (path.startsWith('//')) return ''
-    const origin = new URL(api.getUri({ url: '/' }), window.location.origin).origin
-    let url
-    if (/^https?:\/\//i.test(path)) {
-      url = new URL(path)
-    } else {
-      if (/^[a-z][a-z\d+.-]*:/i.test(path) || path.includes('\\')) return ''
-      if (path.startsWith('/') || path.startsWith('storage/')) url = new URL(path, origin + '/')
-      else url = new URL('/storage/' + path, origin)
-    }
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return ''
-    return url.href
-  } catch {
-    return ''
-  }
-}
 
 export default function StudentProfilePage() {
   const { t } = useTranslation()

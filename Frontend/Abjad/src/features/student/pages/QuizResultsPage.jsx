@@ -118,6 +118,10 @@ export default function QuizResultsPage() {
   }
 
   const attempts = history?.data || []
+  // The first attempt is already shown in the latest-result summary.
+  const previousAttempts = (page === 1 ? attempts.slice(1) : attempts)
+    .filter(attempt => page !== 1 || attempt.id !== attempts[0]?.id)
+    .filter((attempt, index, list) => list.findIndex(item => item.id === attempt.id) === index)
   const canRetake = quiz && history && (quiz.max_attempts == null || quiz.max_attempts <= 0 || history.total < quiz.max_attempts)
 
   return (
@@ -132,11 +136,11 @@ export default function QuizResultsPage() {
           <QuizResult attempt={attempts[0]} />
         </section>
       )}
-      {!loading && !quizLoading && !errorKey && !quizError && attempts.length > 0 && (
+      {!loading && !quizLoading && !errorKey && !quizError && (previousAttempts.length > 0 || history?.last_page > 1) && (
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-heading">{t('quizHistory')}</h2>
           <div className="grid gap-4 md:grid-cols-2">
-            {attempts.map(attempt => <QuizResult key={attempt.id} attempt={attempt} />)}
+            {previousAttempts.map(attempt => <QuizResult key={attempt.id} attempt={attempt} />)}
           </div>
           <Pagination meta={history} onPageChange={changePage} />
         </section>

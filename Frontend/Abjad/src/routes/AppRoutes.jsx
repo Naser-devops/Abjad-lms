@@ -111,7 +111,7 @@ function AppRoutes() {
             <Route path="/instructor/*" element={<InstructorRoutes />} />
 
             <Route element={<ProtectedRoute role="student" />}>
-                <Route path="student" element={<StudentLayout destinations={studentDestinations} account={<AuthActions />} />}>
+                <Route path="student" element={<StudentLayout destinations={studentDestinations} sidebarAccount={<AuthActions sidebar />} />}>
                     <Route index element={<Navigate to={studentDestinations.placement} replace />} />
                     <Route path="placement" element={<Navigate to={studentDestinations.placement} replace state={state} />} />
                     <Route path="dashboard" element={<StudentDashboardPage />} />
