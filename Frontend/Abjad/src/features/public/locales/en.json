@@ -1,11 +1,26 @@
 {
   "hero": {
     "eyebrow": "ABJAD · LEARN ARABIC",
-    "title": "From your first letter to your",
-    "highlight": "first conversation.",
-    "description": "Learn Arabic with video lessons, interactive exercises, and quizzes at your level.",
+    "title": "From your first letter",
+    "highlight": "to your first conversation",
+    "description": "Learn Arabic at your level with lessons and interactive practice.",
+    "placement": "Find your level",
     "courses": "Explore courses",
     "categories": "See categories"
+  },
+  "landing": {
+    "startTitle": "Start learning",
+    "shortcuts": {
+      "placement": "Placement test",
+      "courses": "Explore courses",
+      "tutor": "AI Arabic tutor"
+    },
+    "steps": {
+      "title": "How you’ll learn with Abjad",
+      "level": "Find your level",
+      "course": "Choose a course",
+      "progress": "Track your progress"
+    }
   },
   "learning": {
     "title": "How you’ll learn",

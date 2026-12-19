@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, AudioLines, BookOpen, ChartNoAxesColumn, Compass, Mail } from 'lucide-react'
+import { ArrowRight, BookOpen, ChartNoAxesColumn, Compass, Mail } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
 import Loader from '../../../components/feedback/Loader'
-import CourseCard from '../components/CourseCard'
+import HomeCourseCard from '../components/HomeCourseCard'
 import CategoryCard from '../components/CategoryCard'
 import GeneralError from '../components/GeneralError'
 import HomeHero from '../components/HomeHero'
@@ -23,8 +23,7 @@ gsap.registerPlugin(ScrollTrigger)
 
 const learningSteps = [
   { id: 'level', Icon: Compass },
-  { id: 'lessons', Icon: BookOpen },
-  { id: 'practice', Icon: AudioLines },
+  { id: 'course', Icon: BookOpen },
   { id: 'progress', Icon: ChartNoAxesColumn },
 ]
 
@@ -34,6 +33,8 @@ export default function HomePage() {
   const { hash } = useLocation()
   const homeRef = useRef(null)
   const { items: courses, status: courseStatus } = useSelector(state => state.courses)
+  const { status: authStatus, role } = useSelector(state => state.auth)
+  const canTakePlacement = authStatus !== 'authenticated' || role === 'student'
   const [categories, setCategories] = useState([])
   const [categoryStatus, setCategoryStatus] = useState('loading')
   const [categoryRetry, setCategoryRetry] = useState(0)
@@ -42,6 +43,14 @@ export default function HomePage() {
     const home = homeRef.current
     const motion = gsap.matchMedia()
     motion.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.from(home.querySelectorAll('[data-home-intro]'), {
+        opacity: 0,
+        y: 10,
+        duration: 0.45,
+        stagger: 0.08,
+        ease: 'power2.out',
+        clearProps: 'opacity,transform',
+      })
       home.querySelectorAll('[data-home-reveal]').forEach(section => {
         gsap.from(section, {
           opacity: 0,
@@ -53,6 +62,9 @@ export default function HomePage() {
           scrollTrigger: { trigger: section, start: 'top 92%', once: true },
         })
       })
+      const layoutObserver = new ResizeObserver(() => ScrollTrigger.refresh())
+      layoutObserver.observe(home)
+      return () => layoutObserver.disconnect()
     })
     return () => motion.revert()
   }, [])
@@ -93,23 +105,44 @@ export default function HomePage() {
 
   return (
     <div className="home-page" ref={homeRef}>
-      <HomeHero />
+      <HomeHero canTakePlacement={canTakePlacement} />
+      <LearningFeatures canTakePlacement={canTakePlacement} />
 
-      <section aria-labelledby="home-learning">
-        <h2 className="home-section-title" id="home-learning">{t('learning.title')}</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {learningSteps.map(({ id, Icon }) => (
-            <Card key={id} className="home-card">
-              <span className="home-icon"><Icon size={21} aria-hidden="true" /></span>
-              <h3 className="mt-4 text-lg">{t('learning.' + id + '.title')}</h3>
-              <p className="mt-1 text-sm text-muted">{t('learning.' + id + '.description')}</p>
-            </Card>
-          ))}
+      <section id="home-courses" aria-labelledby="home-courses-title" aria-busy={courseStatus === 'loading'} data-home-reveal>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 className="home-section-title" id="home-courses-title">
+            {t(featuredCourses.length ? 'courses.featured' : 'courses.latest')}
+          </h2>
+          <Link to="/courses" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+            {t('hero.courses')} <ArrowRight size={16} className="rtl:rotate-180" aria-hidden="true" />
+          </Link>
         </div>
+
+        {(courseStatus === 'idle' || courseStatus === 'loading') && <Loader />}
+        {courseStatus === 'error' && (
+          <GeneralError message={t('courses.error')} onRetry={() => dispatch(loadHomeCourses())} />
+        )}
+        {courseStatus === 'success' && shownCourses.length === 0 && (
+          <Card><EmptyState title={t('courses.empty')} /></Card>
+        )}
+        {courseStatus === 'success' && shownCourses.length > 0 && (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {shownCourses.map(course => <li key={course.id}><HomeCourseCard course={course} /></li>)}
+          </ul>
+        )}
+      </section>
+
+      <section className="home-learning-band" aria-labelledby="home-learning" data-home-reveal>
+        <h2 className="home-section-title home-section-title-centered" id="home-learning">{t('landing.steps.title')}</h2>
+        <ul className="home-learning-steps">
+          {learningSteps.map(({ id, Icon }) => (
+            <li key={id}><Icon size={23} strokeWidth={1.7} aria-hidden="true" />{t('landing.steps.' + id)}</li>
+          ))}
+        </ul>
       </section>
 
       <section id="home-about" aria-labelledby="home-about-title" data-home-reveal>
-        <Card className="grid gap-6 border-s-4 border-s-primary p-6 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-10">
+        <Card className="grid gap-6 p-6 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-10">
           <div>
             <h2 id="home-about-title" className="text-2xl sm:text-3xl">{t('about.title')}</h2>
             <p className="mt-3 max-w-prose text-muted">{t('about.intro')}</p>
@@ -125,29 +158,8 @@ export default function HomePage() {
         </Card>
       </section>
 
-      <LearningFeatures />
-
-      <section id="home-courses" aria-labelledby="home-courses-title" aria-busy={courseStatus === 'loading'}>
-        <h2 className="home-section-title" id="home-courses-title">
-          {t(featuredCourses.length ? 'courses.featured' : 'courses.latest')}
-        </h2>
-
-        {(courseStatus === 'idle' || courseStatus === 'loading') && <Loader />}
-        {courseStatus === 'error' && (
-          <GeneralError message={t('courses.error')} onRetry={() => dispatch(loadHomeCourses())} />
-        )}
-        {courseStatus === 'success' && shownCourses.length === 0 && (
-          <Card><EmptyState title={t('courses.empty')} /></Card>
-        )}
-        {courseStatus === 'success' && shownCourses.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-3">
-            {shownCourses.map(course => <CourseCard key={course.id} course={course} />)}
-          </div>
-        )}
-      </section>
-
       <section id="home-categories" aria-labelledby="home-categories-title" aria-busy={categoryStatus === 'loading'}>
-        <h2 className="home-section-title" id="home-categories-title">{t('categories.title')}</h2>
+        <h2 className="home-section-title mb-5" id="home-categories-title">{t('categories.title')}</h2>
 
         {categoryStatus === 'loading' && <Loader />}
         {categoryStatus === 'error' && (
@@ -166,7 +178,7 @@ export default function HomePage() {
       <HomeInstructors />
 
       <section id="home-faq" aria-labelledby="home-faq-title" className="mx-auto w-full max-w-4xl" data-home-reveal>
-        <h2 id="home-faq-title" className="home-section-title">{t('faq.title')}</h2>
+        <h2 id="home-faq-title" className="home-section-title home-section-title-centered">{t('faq.title')}</h2>
         <PublicFaqList />
       </section>
 
