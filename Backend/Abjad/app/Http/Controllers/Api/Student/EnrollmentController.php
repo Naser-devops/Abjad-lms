@@ -90,7 +90,7 @@ class EnrollmentController extends Controller
             ->exists();
     }
 
-    private static function eligible(User $student, Course $course): bool
+    public static function eligible(User $student, Course $course): bool
     {
         if ($student->status !== 'active' || ! in_array($course->status, ['published', 'archived'], true)) {
             return false;

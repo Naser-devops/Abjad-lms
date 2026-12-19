@@ -27,6 +27,7 @@ export default function LessonCard({ lesson, courseId, first, last, busy, onMove
         <Button variant="ghost" disabled={!id || busy} onClick={onPreview} startIcon={<Play size={18} />}>{t('preview')}</Button>
         <Button variant="ghost" disabled={busy} onClick={() => navigate(path + '/edit')} startIcon={<Pencil size={18} />}>{t('common:edit')}</Button>
         <Button variant="secondary" disabled={busy} onClick={() => navigate(path + '/exercises')} startIcon={<ListChecks size={18} />}>{t('exercises')}</Button>
+        <Button variant="outline" disabled={busy} onClick={() => navigate('/instructor/quizzes?course_id=' + courseId + '&lesson_id=' + lesson.id)}>{t('instructorManagement:lessonQuiz')}</Button>
         <Button variant="ghost" className="text-error" disabled={busy} onClick={onDelete} startIcon={<Trash2 size={18} />}>{t('common:remove')}</Button>
       </div>
     </div>

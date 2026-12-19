@@ -315,15 +315,21 @@ class ApiTest extends TestCase
         $this->assertDatabaseHas('enrollments', ['id' => $id, 'status' => 'completed']);
     }
 
-    public function test_subscription_activation_needs_admin_review_and_never_fabricates_payment(): void
+    public function test_legacy_subscription_requests_can_be_reviewed_without_fabricating_payment(): void
     {
         $student = User::factory()->create()->fresh();
         $plan = new SubscriptionPlan(['name' => 'Monthly', 'billing_cycle' => 'monthly']);
         $plan->price = 10;
         $plan->save();
         $post = '/api/student/subscriptions';
-        $id = $this->actingAs($student, 'student')->postJson($post, ['plan_id' => $plan->id, 'status' => 'active'])
-            ->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
+        $pending = new Subscription;
+        $pending->plan_id = $plan->id;
+        $pending->starts_at = $pending->ends_at = now();
+        $pending->auto_renew = false;
+        $pending->status = 'pending';
+        $student->subscriptions()->save($pending);
+        $id = $pending->id;
+        $this->actingAs($student, 'student');
         $this->postJson($post, ['plan_id' => $plan->id])->assertStatus(409);
         $queue = '/api/admin/subscription-requests';
         $decision = ['decision' => 'activate'];

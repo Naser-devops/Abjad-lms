@@ -10,6 +10,7 @@ import enAdminDashboard from "../locales/en/adminDashboard.json";
 import enInstructorAuth from "../locales/en/instructorAuth.json";
 import enCategories from "../locales/en/categories.json";
 import enCourses from "../locales/en/courses.json";
+import enInstructorManagement from "../locales/en/instructorManagement.json";
 import enManagement from "../locales/en/management.json";
 import enLessons from "../locales/en/lessons.json";
 import enExercises from "../locales/en/exercises.json";
@@ -25,6 +26,7 @@ import arAdminDashboard from "../locales/ar/adminDashboard.json";
 import arInstructorAuth from "../locales/ar/instructorAuth.json";
 import arCategories from "../locales/ar/categories.json";
 import arCourses from "../locales/ar/courses.json";
+import arInstructorManagement from "../locales/ar/instructorManagement.json";
 import arManagement from "../locales/ar/management.json";
 import arLessons from "../locales/ar/lessons.json";
 import arExercises from "../locales/ar/exercises.json";
@@ -62,6 +64,7 @@ i18n.use(initReactI18next).init({
             categories: enCategories,
             courses: enCourses,
             management: enManagement,
+            instructorManagement: enInstructorManagement,
             public: enPublic,
             lessons: enLessons,
             exercises: enExercises,
@@ -78,6 +81,7 @@ i18n.use(initReactI18next).init({
             categories: arCategories,
             courses: arCourses,
             management: arManagement,
+            instructorManagement: arInstructorManagement,
             public: arPublic,
             lessons: arLessons,
             exercises: arExercises,

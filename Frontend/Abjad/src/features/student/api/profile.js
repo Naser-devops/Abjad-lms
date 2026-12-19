@@ -7,6 +7,13 @@ export async function getStudentProfile() {
 
 export async function updateStudentProfile(data) {
   await getCsrfCookie()
-  const response = await api.patch('/api/student/me', data)
+  // PHP parses multipart uploads on POST. Laravel then applies the PATCH method.
+  let response
+  if (data instanceof FormData) {
+    data.append('_method', 'PATCH')
+    response = await api.post('/api/student/me', data)
+  } else {
+    response = await api.patch('/api/student/me', data)
+  }
   return response.data.data
 }

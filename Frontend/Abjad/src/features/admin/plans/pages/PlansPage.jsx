@@ -12,6 +12,7 @@ import ConfirmDialog from '../../../../components/feedback/ConfirmDialog'
 import ErrorMessage from '../../../../components/feedback/ErrorMessage'
 import DataTable from '../../../../components/tables/DataTable'
 import Pagination from '../../../../components/tables/Pagination'
+import formatDate from '../../../../utils/formatDate'
 import api, { getCsrfCookie } from '../../../../api/axios'
 
 const emptyForm = { name: '', description: '', billing_cycle: 'monthly', price: '', currency: 'USD', is_active: true }
@@ -145,6 +146,7 @@ function PlansPage() {
 
     return <div className="space-y-6">
         <PageHeader title={t('plans.title')} />
+        <SubscriptionRecords />
         <SubscriptionRequests />
         <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-wrap items-end gap-4">
@@ -185,6 +187,48 @@ function PlansPage() {
             {dialogError && <ErrorMessage>{t(`plans.${dialogError}`)}</ErrorMessage>}
         </ConfirmDialog>
     </div>
+}
+
+function SubscriptionRecords() {
+    const { t } = useTranslation()
+    const [page, setPage] = useState(1)
+    const [result, setResult] = useState(null)
+    const [error, setError] = useState(false)
+    const [version, setVersion] = useState(0)
+
+    useEffect(() => {
+        const controller = new AbortController()
+        api.get('/admin/subscriptions', { params: { page }, signal: controller.signal })
+            .then(response => { if (!controller.signal.aborted) setResult(response.data.data) })
+            .catch(() => { if (!controller.signal.aborted) setError(true) })
+        return () => controller.abort()
+    }, [page, version])
+
+    function refresh(next) {
+        setResult(null)
+        setError(false)
+        setPage(next)
+        setVersion(value => value + 1)
+    }
+
+    const columns = [
+        { key: 'user', label: t('billingStudent'), render: user => user?.email || user?.name || '—' },
+        { key: 'subscription_plan', label: t('billingPlan'), render: plan => plan?.name || '—' },
+        { key: 'status', label: t('status'), render: status => t('billingStatuses.' + status, status) },
+        { key: 'starts_at', label: t('billingStarts'), render: value => value ? formatDate(value) : '—' },
+        { key: 'ends_at', label: t('billingEnds'), render: value => value ? formatDate(value) : '—' },
+    ]
+
+    return <section className="space-y-3 rounded-md border border-border p-4">
+        <div className="flex items-center justify-between gap-3">
+            <h2>{t('billingRecords')}</h2>
+            <Button variant="outline" onClick={() => refresh(page)}>{t('retry')}</Button>
+        </div>
+        {error ? <ErrorMessage>{t('planRequestError')}</ErrorMessage> : <>
+            <DataTable columns={columns} rows={result?.data || []} loading={!result} label={t('billingRecords')} />
+            {result && <Pagination meta={result} onPageChange={refresh} />}
+        </>}
+    </section>
 }
 
 function SubscriptionRequests() {
