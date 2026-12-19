@@ -34,7 +34,7 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 // Laravel adds the /api prefix. Sanctum adds sessions and CSRF for the React SPA.
 Route::group([], function () {
-    Route::post('register/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1');
+    Route::post('register/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1,student-registration');
     /*
     |--------------------------------------------------------------------------
     | 01. Instructor Dashboard - Authentication

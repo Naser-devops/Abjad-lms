@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import ProgressBar from '../../../components/common/ProgressBar'
 
-export default function QuizProgress({ currentQuestion, totalQuestions, answeredQuestions }) {
+export default function QuizProgress({ currentQuestion, totalQuestions, answeredQuestions, label }) {
   const { t } = useTranslation()
   const percentage = totalQuestions > 0
     ? Math.round(answeredQuestions * 100 / totalQuestions)
@@ -13,7 +13,7 @@ export default function QuizProgress({ currentQuestion, totalQuestions, answered
         <span>{t('placementQuestionOf', { current: currentQuestion, total: totalQuestions })}</span>
         <span>{t('placementAnswered', { answered: answeredQuestions, total: totalQuestions })}</span>
       </div>
-      <ProgressBar label={t('placementProgress')} value={answeredQuestions} max={totalQuestions} />
+      <ProgressBar label={label || t('quizProgress')} value={answeredQuestions} max={totalQuestions} />
       <p className="text-end text-sm text-muted">{percentage}%</p>
     </div>
   )

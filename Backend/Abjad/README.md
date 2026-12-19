@@ -7,6 +7,34 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Local ABJAD development
+
+Keep Laravel credentials and OAuth secrets in the local backend `.env`. Share
+configuration names through `.env.example`. For a custom frontend API origin,
+set `VITE_API_URL` in the frontend's ignored `.env.local`.
+
+In the backend directory, create the public storage link after setup if it is
+missing, then start Laravel:
+
+```sh
+php artisan storage:link
+php artisan serve
+```
+
+The link points to `storage/app/public`. Instructor application documents use
+private storage and are served by the application's authorized download routes.
+
+If PHP emits an upload startup warning, run `php --ini` to find the configuration
+used by the CLI. Set `upload_tmp_dir` to a directory writable by that PHP process,
+or leave it unset to use the operating system's writable temporary directory.
+Keep `log_errors` enabled and direct `error_log` to a writable destination. Set
+`display_errors` and `display_startup_errors` to `Off` so warnings stay out of
+JSON responses. Restart Laravel after changing PHP configuration.
+
+Start the frontend with `npm run dev` from `Frontend/Abjad`. With default
+settings, Vite uses `http://localhost:5173` and calls Laravel at
+`http://localhost:8000`.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

@@ -22,7 +22,7 @@ export async function getCourseOptions(signal) {
   return { categories, levels, activeCategories }
 }
 
-export function saveCourse({ id, data, operation }, isCurrent) {
+export async function saveCourse({ id, data, operation }, isCurrent) {
   if (operation === 'delete') return writeContent('delete', url + '/' + id, undefined, isCurrent)
   if (operation === 'publish' || operation === 'archive') {
     return writeContent('patch', url + '/' + id + '/' + operation, undefined, isCurrent)
@@ -32,5 +32,9 @@ export function saveCourse({ id, data, operation }, isCurrent) {
   for (const [key, value] of Object.entries(data)) form.append(key, value)
   // PHP receives uploaded files via POST; Laravel handles the method override.
   if (id) form.append('_method', 'PATCH')
-  return writeContent('post', id ? url + '/' + id : url, form, isCurrent)
+  const course = await writeContent('post', id ? url + '/' + id : url, form, isCurrent)
+  if (!Number.isInteger(course?.id) || course.id < 1 || (id && String(course.id) !== String(id))) {
+    throw { invalidResponse: true }
+  }
+  return course
 }
