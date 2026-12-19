@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
+import { Link, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { AudioLines, BookOpen, ChartNoAxesColumn, Compass } from 'lucide-react'
+import { ArrowRight, AudioLines, BookOpen, ChartNoAxesColumn, Compass, Mail } from 'lucide-react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Card from '../../../components/common/Card'
 import EmptyState from '../../../components/feedback/EmptyState'
 import Loader from '../../../components/feedback/Loader'
@@ -11,9 +14,12 @@ import GeneralError from '../components/GeneralError'
 import HomeHero from '../components/HomeHero'
 import HomeInstructors from '../components/HomeInstructors'
 import LearningFeatures from '../components/LearningFeatures'
+import PublicFaqList from '../components/PublicFaqList'
 import { getPublicCategories } from '../publicApi'
 import { loadHomeCourses } from '../slices/coursesSlice'
 import './home.css'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const learningSteps = [
   { id: 'level', Icon: Compass },
@@ -25,10 +31,37 @@ const learningSteps = [
 export default function HomePage() {
   const { t } = useTranslation('public')
   const dispatch = useDispatch()
+  const { hash } = useLocation()
+  const homeRef = useRef(null)
   const { items: courses, status: courseStatus } = useSelector(state => state.courses)
   const [categories, setCategories] = useState([])
   const [categoryStatus, setCategoryStatus] = useState('loading')
   const [categoryRetry, setCategoryRetry] = useState(0)
+
+  useEffect(() => {
+    const home = homeRef.current
+    const motion = gsap.matchMedia()
+    motion.add('(prefers-reduced-motion: no-preference)', () => {
+      home.querySelectorAll('[data-home-reveal]').forEach(section => {
+        gsap.from(section, {
+          opacity: 0,
+          y: 14,
+          duration: 0.45,
+          ease: 'power2.out',
+          immediateRender: false,
+          clearProps: 'opacity,transform',
+          scrollTrigger: { trigger: section, start: 'top 92%', once: true },
+        })
+      })
+    })
+    return () => motion.revert()
+  }, [])
+
+  useEffect(() => {
+    if (!hash) return
+    const section = document.getElementById(hash.slice(1))
+    if (section && homeRef.current.contains(section)) section.scrollIntoView()
+  }, [hash])
 
   useEffect(() => {
     dispatch(loadHomeCourses())
@@ -59,7 +92,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="home-page">
+    <div className="home-page" ref={homeRef}>
       <HomeHero />
 
       <section aria-labelledby="home-learning">
@@ -73,6 +106,23 @@ export default function HomePage() {
             </Card>
           ))}
         </div>
+      </section>
+
+      <section id="home-about" aria-labelledby="home-about-title" data-home-reveal>
+        <Card className="grid gap-6 border-s-4 border-s-primary p-6 sm:p-8 lg:grid-cols-2 lg:items-center lg:gap-10">
+          <div>
+            <h2 id="home-about-title" className="text-2xl sm:text-3xl">{t('about.title')}</h2>
+            <p className="mt-3 max-w-prose text-muted">{t('about.intro')}</p>
+            <Link to="/about" className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline">
+              {t('about.learnMore')}
+              <ArrowRight size={17} className="rtl:rotate-180" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="rounded-lg bg-surface-hover p-5">
+            <h3 className="text-lg">{t('about.purposeTitle')}</h3>
+            <p className="mt-2 text-sm text-muted">{t('about.purpose')}</p>
+          </div>
+        </Card>
       </section>
 
       <LearningFeatures />
@@ -114,6 +164,24 @@ export default function HomePage() {
       </section>
 
       <HomeInstructors />
+
+      <section id="home-faq" aria-labelledby="home-faq-title" className="mx-auto w-full max-w-4xl" data-home-reveal>
+        <h2 id="home-faq-title" className="home-section-title">{t('faq.title')}</h2>
+        <PublicFaqList />
+      </section>
+
+      <section id="home-contact" aria-labelledby="home-contact-title" className="mx-auto w-full max-w-4xl" data-home-reveal>
+        <Card className="flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">
+          <div>
+            <h2 id="home-contact-title" className="text-2xl">{t('contact.title')}</h2>
+            <p className="mt-2 text-muted">{t('contact.intro')}</p>
+          </div>
+          <Link to="/contact" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 font-semibold text-on-primary hover:bg-interactive">
+            <Mail size={18} aria-hidden="true" />
+            {t('contact.messageTitle')}
+          </Link>
+        </Card>
+      </section>
     </div>
   )
 }

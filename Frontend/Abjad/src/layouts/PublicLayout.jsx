@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import navigation from '../config/navigation/publicNavigation'
@@ -47,7 +47,12 @@ export default function PublicLayout({ destinations = {}, account, hero, footer,
       <div className="wrap py-8"><Outlet /></div>
     </main>
     <footer className="border-t border-border bg-surface">
-      <div className="wrap flex flex-wrap items-center justify-between gap-4 py-6"><Logo />{footer}</div>
+      <div className="wrap flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <Link to="/" aria-label={t('navigation:home')} className="self-start rounded-sm sm:self-auto">
+          <Logo />
+        </Link>
+        {footer}
+      </div>
     </footer>
   </div>
 }
