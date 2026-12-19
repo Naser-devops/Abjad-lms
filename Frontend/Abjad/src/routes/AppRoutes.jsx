@@ -1,6 +1,5 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import HomePage from "../features/public/pages/HomePage";
 import CoursesPage from "../features/public/pages/CoursesPage";
 import CourseDetailsPage from "../features/public/pages/CourseDetailsPage";
 import CategoriesPage from "../features/public/pages/CategoriesPage";
@@ -30,6 +29,7 @@ import Loader from "../components/feedback/Loader";
 const AdminLoginPage = lazy(() => import("../features/admin/login/pages/AdminLoginPage"));
 const AdminRoutes = lazy(() => import("./AdminRoutes"));
 
+const HomePage = lazy(() => import("../features/public/pages/HomePage"));
 const AccountPage = lazy(() => import("../features/auth/pages/AccountPage"));
 const InstructorRoutes = lazy(() => import("./InstructorRoutes"));
 const InstructorsPage = lazy(() => import("../features/public/pages/InstructorsPage"));
