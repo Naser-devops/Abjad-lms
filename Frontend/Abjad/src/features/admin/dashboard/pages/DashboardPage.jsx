@@ -1,3 +1,5 @@
+import Button from '../../../../components/common/Button'
+import Skeleton from '../../../../components/feedback/Skeleton'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -6,7 +8,6 @@ import api from '../../../../api/axios'
 import PageHeader from '../../../../components/common/PageHeader'
 import Card from '../../../../components/common/Card'
 import Badge from '../../../../components/common/Badge'
-import Loader from '../../../../components/feedback/Loader'
 import ErrorMessage from '../../../../components/feedback/ErrorMessage'
 import EmptyState from '../../../../components/feedback/EmptyState'
 import formatDate from '../../../../utils/formatDate'
@@ -19,6 +20,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
 
+  const [refresh, setRefresh] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     async function fetchDashboard() {
@@ -33,7 +35,7 @@ export default function DashboardPage() {
     }
     fetchDashboard()
     return () => controller.abort()
-  }, [])
+  }, [refresh])
 
   const actions = [
     { label: 'manageUsers', to: '/admin/users', icon: Users },
@@ -50,7 +52,8 @@ export default function DashboardPage() {
       </Link>)}
       <Link className="dashboard-quick-link" to="/admin/levels"><Layers size={17} />{t('navigation:levels')}</Link>
     </div>
-    {loading ? <Loader /> : error ? <ErrorMessage>{t('adminDashboard:loadError')}</ErrorMessage>
+    {loading ? <Skeleton lines={6} /> : error ? <div className="space-y-3"><ErrorMessage>{t('adminDashboard:loadError')}</ErrorMessage>
+      <Button variant="outline" onClick={() => { setLoading(true); setError(false); setRefresh(value => value + 1) }}>{t('common:ux.retry')}</Button></div>
       : !data || !Object.keys(data).length ? <EmptyState /> : <>
         <DashboardStats data={data} />
         <DashboardCharts data={data} />

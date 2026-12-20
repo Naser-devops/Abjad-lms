@@ -78,6 +78,7 @@ export default function PlacementResultPage() {
           action={<Button onClick={() => navigate('/student/placement-test', { state: { course } })}>{t('placementStart')}</Button>}
         />
       )}
+      {attempt?.assessment_variant === 'without_audio' && <p className="rounded-md bg-surface-hover p-4">{t('common:ux.placementWithoutAudioResult')}</p>}
       {!loading && !errorKey && attempt && (
         <>
           <Card className="max-w-3xl space-y-4">

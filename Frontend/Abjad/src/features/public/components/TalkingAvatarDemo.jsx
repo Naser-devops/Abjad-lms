@@ -6,6 +6,7 @@ import modelUrl from "@interviewflowai/talking-avatar/viseme-model.bin?url";
 import { useTranslation } from "react-i18next";
 import Button from "../../../components/common/Button";
 import ErrorMessage from "../../../components/feedback/ErrorMessage";
+import { getCsrfCookie } from "../../../api/axios";
 import { askTutor, speakTutorReply, transcribeTutorRecording } from "../../student/api/tutor";
 
 const recordingFormats = [
@@ -43,6 +44,7 @@ export default function TalkingAvatarVoiceChat() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [error, setError] = useState("");
   const [transcript, setTranscript] = useState("");
+  const [question, setQuestion] = useState("");
   const [isListening, setIsListening] = useState(false);
   const [isPreparingMic, setIsPreparingMic] = useState(false);
   const [sttLang, setSttLang] = useState("ar-SA");
@@ -75,6 +77,15 @@ export default function TalkingAvatarVoiceChat() {
     }
   }
 
+  async function answerQuestion(text, language, signal) {
+    setTranscript(text);
+    const reply = await askTutor(text, historyRef.current, language, signal);
+    signal.throwIfAborted();
+    setAiReply(reply);
+    historyRef.current = [...historyRef.current, { role: "user", text }, { role: "model", text: reply }].slice(-20);
+    return reply;
+  }
+
   async function sendRecording(recording, language, signal) {
     setIsThinking(true);
     try {
@@ -84,12 +95,7 @@ export default function TalkingAvatarVoiceChat() {
         setError("noSpeech");
         return;
       }
-      setTranscript(text);
-      const reply = await askTutor(text, historyRef.current, language, signal);
-      signal.throwIfAborted();
-
-      setAiReply(reply);
-      historyRef.current = [...historyRef.current, { role: "user", text }, { role: "model", text: reply }].slice(-20);
+      const reply = await answerQuestion(text, language, signal);
       setIsThinking(false);
       await playReply(reply, signal);
     } catch (requestError) {
@@ -180,6 +186,30 @@ export default function TalkingAvatarVoiceChat() {
     void playReply(aiReply, work.signal);
   };
 
+  async function submitQuestion(event) {
+    event.preventDefault();
+    const text = question.trim();
+    if (!text || isListening || isPreparingMic || isThinking) return;
+
+    cancelCurrentWork();
+    clipRef.current = null;
+    setAiReply("");
+    setError("");
+    setIsThinking(true);
+    const work = new AbortController();
+    workRef.current = work;
+    try {
+      await getCsrfCookie();
+      work.signal.throwIfAborted();
+      await answerQuestion(text, sttLang, work.signal);
+      setQuestion("");
+    } catch (requestError) {
+      if (!work.signal.aborted) setError(requestError.response?.status === 429 ? "rateLimit" : "questionError");
+    } finally {
+      if (!work.signal.aborted) setIsThinking(false);
+    }
+  }
+
   const resetChat = () => {
     cancelCurrentWork();
     historyRef.current = [];
@@ -187,6 +217,7 @@ export default function TalkingAvatarVoiceChat() {
     setAiReply("");
     setError("");
     setTranscript("");
+    setQuestion("");
   };
 
   return (
@@ -205,10 +236,15 @@ export default function TalkingAvatarVoiceChat() {
       </div>}
 
       {transcript && <p className="mt-4 break-words" dir="auto"><b>{t("tutor.you")}</b> {transcript}</p>}
-      <div role="status" className="mt-2 break-words text-heading">
-        {isThinking && <p>{t("tutor.thinking")}</p>}
+      <p role="status" className="mt-2 min-h-6 text-sm text-muted">
+        {isPreparingMic ? t("common:ux.tutorMic") : isListening ? t("common:ux.tutorRecording") :
+          isThinking ? t("tutor.thinking") : isSpeaking ? t("common:ux.tutorSpeaking") : ""}
+      </p>
+      <div role="status" aria-atomic="true" className="mt-2 break-words text-heading">
         {aiReply && !isThinking && <p dir="auto">{aiReply}</p>}
       </div>
+      {aiReply && !fallbackAudio && <Button onClick={replayReply} className="mt-2" variant="outline"
+        disabled={isListening || isPreparingMic || isThinking || isSpeaking}>{t("tutor.replay")}</Button>}
       {fallbackAudio && <audio className="mx-auto mt-3 max-w-full" controls src={fallbackAudio} aria-label={t("tutor.replay")} />}
       {error && <ErrorMessage className="mt-2">{t(`tutor.${error}`)}</ErrorMessage>}
 
@@ -233,10 +269,18 @@ export default function TalkingAvatarVoiceChat() {
         ) : (
           <Button onClick={stopListening} variant="danger">{t("tutor.stop")}</Button>
         )}
-        {aiReply && !fallbackAudio && <Button onClick={replayReply} variant="outline" disabled={isListening || isPreparingMic || isThinking || isSpeaking}>{t("tutor.replay")}</Button>}
         <Button onClick={resetChat} variant="outline">{t("tutor.reset")}</Button>
       </div>
       <p className="mt-2 text-sm text-muted">{t("tutor.recordingNotice")}</p>
+      <details className="mt-5 border-t border-border pt-2 text-start">
+        <summary className="min-h-11 rounded-sm py-2 font-semibold text-primary">{t("tutor.writeInstead")}</summary>
+        <form className="grid gap-2 pt-2" onSubmit={submitQuestion}>
+          <label htmlFor="tutor-question" className="font-medium">{t("tutor.question")}</label>
+          <textarea id="tutor-question" className="control" dir="auto" rows={3} maxLength={4000} required
+            value={question} onChange={event => setQuestion(event.target.value)} />
+          <Button type="submit" className="justify-self-start" disabled={!question.trim() || isListening || isPreparingMic || isThinking}>{t("tutor.sendQuestion")}</Button>
+        </form>
+      </details>
     </div>
   );
 }

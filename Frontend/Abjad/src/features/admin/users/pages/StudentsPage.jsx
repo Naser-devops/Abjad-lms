@@ -1,3 +1,7 @@
+import downloadStudentRoster from '../../../../utils/downloadStudentRoster'
+import { useSearchParams } from 'react-router-dom'
+import FilterSummary from '../../../../components/tables/FilterSummary'
+import formatDate from '../../../../utils/formatDate'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus, Eye, Pencil, Trash2 } from 'lucide-react'
@@ -17,10 +21,12 @@ import api from '../../../../api/axios'
 const emptyForm = { name: '', email: '', password: '', password_confirmation: '', level_id: '', status: 'active', phone: '', nationality: '', native_language: '', image: '' }
 
 function StudentsPage() {
-    const { t, i18n } = useTranslation('adminDashboard')
-    const [search, setSearch] = useState('')
-    const [status, setStatus] = useState('')
-    const [page, setPage] = useState(1)
+    const { t } = useTranslation('adminDashboard')
+    const [query, setQuery] = useSearchParams()
+    const search = query.get('search') || ''
+    const status = query.get('status') || ''
+    const page = Math.max(1, Number.parseInt(query.get('page'), 10) || 1)
+    const activeFilters = [search, status].some(Boolean)
     const [students, setStudents] = useState([])
     const [meta, setMeta] = useState(null)
     const [loading, setLoading] = useState(true)
@@ -31,6 +37,8 @@ function StudentsPage() {
     const [fieldErrors, setFieldErrors] = useState({})
     const [dialogError, setDialogError] = useState('')
     const [busy, setBusy] = useState(false)
+    const [selection, setSelection] = useState({ scope: '', ids: [] })
+    const listHeading = useRef(null)
     const [notice, setNotice] = useState('')
     const [levels, setLevels] = useState([])
     const [levelsLoading, setLevelsLoading] = useState(false)
@@ -52,6 +60,8 @@ function StudentsPage() {
     useEffect(() => {
         const controller = new AbortController()
         const timer = setTimeout(async () => {
+            setLoading(true)
+            setError('')
             try {
                 const response = await api.get('/admin/students', {
                     signal: controller.signal,
@@ -64,8 +74,6 @@ function StudentsPage() {
                 setMeta(paginator)
             } catch (err) {
                 if (controller.signal.aborted) return
-                setStudents([])
-                setMeta(null)
                 setError(errorKey(err))
             } finally {
                 if (!controller.signal.aborted) setLoading(false)
@@ -201,37 +209,50 @@ function StudentsPage() {
             await api.delete(`/admin/students/${dialog.id}`)
             setDialog(null)
             setNotice('deleted')
+            requestAnimationFrame(() => listHeading.current?.focus())
             if (students.length === 1 && page > 1) setPage(page - 1)
             reload()
         } catch (err) { setDialogError(errorKey(err)) }
         finally { setBusy(false) }
     }
 
-    function changeFilter(setter, value) {
+    function changeFilter(key, value) {
+        const next = new URLSearchParams(query)
+        if (value) next.set(key, value)
+        else next.delete(key)
+        next.delete('page')
         setLoading(true)
         setError('')
-        setter(value)
-        setPage(1)
+        setQuery(next, { replace: true })
     }
 
-    function formatDate(value) {
-        const date = new Date(value)
-        return value && !Number.isNaN(date.getTime())
-            ? new Intl.DateTimeFormat(i18n.resolvedLanguage || 'en', { dateStyle: 'medium' }).format(date) : '—'
+    function setPage(next) {
+        const params = new URLSearchParams(query)
+        if (next > 1) params.set('page', String(next))
+        else params.delete('page')
+        setQuery(params)
     }
+
+    function clearFilters() {
+        setLoading(true)
+        setError('')
+        setQuery({})
+    }
+
+    const displayDate = value => value && Number.isFinite(Date.parse(value)) ? formatDate(value, { dateStyle: 'medium' }) : '—'
 
     const columns = [
-        { key: 'name', label: t('users.name') },
-        { key: 'email', label: t('users.email') },
-        { key: 'status', label: t('users.status'), render: value => t(`users.statuses.${value}`, { defaultValue: value }) },
-        { key: 'created_at', label: t('users.joined'), render: formatDate },
+        { key: 'name', rowHeader: true, label: t('users.name') },
+        { key: 'email', type: 'reference', label: t('users.email') },
+        { key: 'status', mobile: true, label: t('users.status'), render: value => t(`users.statuses.${value}`, { defaultValue: value }) },
+        { key: 'created_at', label: t('users.joined'), type: 'date', render: displayDate },
     ]
 
     const actions = student => <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label={t('students.view')} onClick={() => openStudent('view', student)} startIcon={<Eye size={18} />} />
-        <Button variant="ghost" size="icon" aria-label={t('students.edit')} onClick={() => openStudent('edit', student)} startIcon={<Pencil size={18} />} />
-        <Button variant="ghost" size="icon" aria-label={t('students.delete')} onClick={() => {
-            setNotice(''); setDialogError(''); setDialog({ mode: 'delete', id: student.id })
+        <Button variant="ghost" size="icon" aria-label={t('students.view') + ' · ' + student.name} onClick={() => openStudent('view', student)} startIcon={<Eye size={18} />} />
+        <Button variant="ghost" size="icon" aria-label={t('students.edit') + ' · ' + student.name} onClick={() => openStudent('edit', student)} startIcon={<Pencil size={18} />} />
+        <Button variant="ghost" size="icon" aria-label={t('students.delete') + ' · ' + student.name} onClick={() => {
+            setNotice(''); setDialogError(''); setDialog({ mode: 'delete', id: student.id, name: student.name })
         }} startIcon={<Trash2 size={18} />} />
     </div>
 
@@ -239,19 +260,29 @@ function StudentsPage() {
     const required = ['name', 'email']
 
     return <div className="space-y-6">
-        <PageHeader title={t('students.title')} />
+        <div ref={listHeading} tabIndex={-1}><PageHeader title={t('students.title')} /></div>
         <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
                 <div className="w-full max-w-sm"><SearchInput value={search} placeholder={t('students.search')}
-                    onChange={event => changeFilter(setSearch, event.target.value)} /></div>
+                    onChange={event => changeFilter('search', event.target.value)} /></div>
                 <div className="w-full sm:w-48"><Select label={t('users.status')} value={status}
-                    onChange={event => changeFilter(setStatus, event.target.value)}
+                    onChange={event => changeFilter('status', event.target.value)}
                     options={[{ value: '', label: t('users.allStatuses') }, ...statusOptions]} /></div>
             </div>
             <Button startIcon={<Plus size={18} />} onClick={openCreate}>{t('students.add')}</Button>
         </div>
         {notice && <p role="status" className="text-success">{t(`students.${notice}`)}</p>}
-        <DataTable columns={columns} rows={students} actions={actions} loading={loading}
+        <FilterSummary total={loading || error ? undefined : meta?.total} active={activeFilters} onClear={clearFilters} />
+        <DataTable mobileCards label={t('students.title')} onRetry={reload}
+            selection={{ ids: selection.scope === query.toString() ? selection.ids : [],
+                toggle: id => setSelection(previous => {
+                    const scope = query.toString()
+                    const ids = previous.scope === scope ? previous.ids : []
+                    return { scope, ids: ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id] }
+                }),
+                togglePage: (ids, all) => setSelection({ scope: query.toString(), ids: all ? [] : ids }),
+                download: rows => downloadStudentRoster(rows, ['ID', t('users.name')]),
+            }} empty={<FilterSummary active={activeFilters} onClear={clearFilters} empty />} columns={columns} rows={students} actions={actions} loading={loading}
             error={error ? t(`students.${error}`) : undefined} />
         {meta && !loading && <Pagination meta={meta} onPageChange={next => { setPage(next); reload() }} />}
 
@@ -287,8 +318,8 @@ function StudentsPage() {
             </>}
         </Modal>
         <ConfirmDialog open={dialog?.mode === 'delete'} title={t('students.delete')} onClose={closeDialog}
-            onConfirm={deleteStudent} busy={busy} confirmLabel={t('remove', { ns: 'common' })}>
-            <p>{t('students.confirmDelete')}</p>
+            onConfirm={deleteStudent} busy={busy} confirmLabel={t('remove', { ns: 'common' })} verifyText={dialog?.id}>
+            <p>{t('common:ux.deleteStudent', { name: dialog?.name })}</p>
             {dialogError && <ErrorMessage>{t(`students.${dialogError}`)}</ErrorMessage>}
         </ConfirmDialog>
     </div>

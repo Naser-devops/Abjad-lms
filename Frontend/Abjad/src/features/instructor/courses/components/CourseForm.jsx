@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useSelector } from 'react-redux'
+import AuthoringDraft from '../../../../components/forms/AuthoringDraft'
+import FormErrorSummary from '../../../../components/forms/FormErrorSummary'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import Input from '../../../../components/forms/Input'
@@ -13,16 +16,23 @@ import ContentImage from '../../ContentImage'
 import { applyFieldErrors, errorText } from '../../contentApi'
 import { youtubeEmbed } from '../youtube'
 
-export default function CourseForm({ course, options, onSave, onCancel, busy }) {
+const draftFields = ["title","description","preview_video","category_id","level_id"]
+
+export default function CourseForm({ course, options, onSave, onSaved, onCancel, busy, draftScope }) {
   const { t } = useTranslation('courses')
   const [preview, setPreview] = useState(null)
+  const owner = useSelector(state => state.instructorAuth?.instructor?.id)
+  const draftKey = owner && 'abjad:author:' + owner + ':course:' + draftScope
+  const saved = useRef(false)
   const [failure, setFailure] = useState(null)
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
+  const form = useForm({
+    mode: 'onBlur', shouldFocusError: false,
     defaultValues: {
       title: course?.title ?? '', description: course?.description ?? '', preview_video: course?.preview_video ?? '',
       category_id: course?.category_id ? String(course.category_id) : '', level_id: course?.level_id ? String(course.level_id) : '',
     },
   })
+  const { register, handleSubmit, setError, formState: { errors, isDirty, isSubmitting, submitCount } } = form
   const checkCourseList = !course && (failure?.invalidResponse || failure?.uncertainWrite)
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
 
@@ -52,7 +62,9 @@ export default function CourseForm({ course, options, onSave, onCancel, busy }) 
     if (values.thumbnail?.[0]) data.thumbnail = values.thumbnail[0]
     if (!course || (course.preview_video ?? '') !== values.preview_video.trim()) data.preview_video = values.preview_video.trim()
     try {
-      await onSave(data)
+      const course = await onSave(data)
+      saved.current = true
+      onSaved?.(course)
     } catch (error) {
       if (error.cancelled || error.name === 'ConditionError') return
       applyFieldErrors(error, setError, t, ['title', 'description', 'thumbnail', 'preview_video', 'category_id', 'level_id'])
@@ -61,25 +73,27 @@ export default function CourseForm({ course, options, onSave, onCancel, busy }) 
   }
 
   const disabled = busy || isSubmitting
-  return <form className="space-y-6" onSubmit={handleSubmit(submit)} noValidate>
+  return <form className="space-y-6" onSubmit={event => handleSubmit(submit)(event)} noValidate>
+    <AuthoringDraft form={form} draftKey={draftKey} fields={draftFields} dirty={isDirty} saved={saved} />
+    <FormErrorSummary errors={errors} attempts={submitCount} fields={Object.fromEntries(Object.entries({"title":"courseTitle","description":"description","preview_video":"previewVideo","category_id":"category","level_id":"level","thumbnail":"thumbnail"}).map(([name, label]) => [name, t(label)]))} />
     {failure && <ErrorMessage>{checkCourseList ? t('checkCreatedCourse') : errorText(t, failure)}</ErrorMessage>}
     <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Card className="space-y-4" title={t('information')}>
-        <Input label={t('courseTitle')} required maxLength={255} error={errors.title} dir="auto" disabled={disabled}
+        <Input id="author-title" label={t('courseTitle')} required maxLength={255} error={errors.title} dir="auto" disabled={disabled}
           {...register('title', { validate: v => (!!v.trim() && v.trim().length <= 255) || t('invalid_title') })} />
-        <Textarea label={t('description')} required rows={7} error={errors.description} dir="auto" disabled={disabled}
+        <Textarea id="author-description" label={t('description')} required rows={7} error={errors.description} dir="auto" disabled={disabled}
           {...register('description', { validate: v => !!v.trim() || t('invalid_description') })} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label={t('category')} required error={errors.category_id} disabled={disabled}
+          <Select id="author-category_id" label={t('category')} required error={errors.category_id} disabled={disabled}
             options={[{ value: '', label: t('chooseCategory') }, ...categories]}
             {...register('category_id', { required: t('invalid_category_id') })} />
-          <Select label={t('level')} required error={errors.level_id} disabled={disabled}
+          <Select id="author-level_id" label={t('level')} required error={errors.level_id} disabled={disabled}
             options={[{ value: '', label: t('chooseLevel') }, ...options.levels.map(level => ({ value: String(level.id), label: level.name }))]}
             {...register('level_id', { required: t('invalid_level_id') })} />
         </div>
         {!categories.length && <ErrorMessage>{t('noCategories')}</ErrorMessage>}
         {!options.levels.length && <ErrorMessage>{t('noLevels')}</ErrorMessage>}
-        <Input label={t('previewVideo')} hint={t('videoHint')} type="url" dir="ltr" maxLength={500}
+        <Input id="author-preview_video" label={t('previewVideo')} hint={t('videoHint')} type="url" dir="ltr" maxLength={500}
           error={errors.preview_video} disabled={disabled} {...register('preview_video', {
             validate: value => !value.trim() || (course && value.trim() === course.preview_video) ||
               (value.trim().length <= 500 && !!youtubeEmbed(value.trim())) || t('invalid_preview_video'),
@@ -88,7 +102,7 @@ export default function CourseForm({ course, options, onSave, onCancel, busy }) 
       <Card title={t('thumbnail')} className="space-y-4 self-start">
         <ContentImage src={preview || getImageUrl(course?.thumbnail)}
           className="aspect-video w-full" />
-        <FileUpload label={t(course ? 'replaceThumbnail' : 'uploadThumbnail')} required={!course}
+        <FileUpload id="author-thumbnail" label={t(course ? 'replaceThumbnail' : 'uploadThumbnail')} required={!course}
           hint={t('thumbnailHint')} accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           disabled={disabled} error={errors.thumbnail} {...register('thumbnail', { validate: validFile, onChange: previewFile })} />
       </Card>

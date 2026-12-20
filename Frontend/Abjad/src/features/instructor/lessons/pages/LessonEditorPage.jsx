@@ -32,7 +32,6 @@ export default function LessonEditorPage({ editing = false }) {
     try {
       await dispatch(mutateLesson({ courseId, lessonId: editing ? lessonId : undefined, scope, data })).unwrap()
       toast.success(t(editing ? 'updated' : 'created'))
-      back()
     } catch (error) {
       if (error.status === 401) dispatch(clearInstructor())
       if (!error.cancelled && error.name !== 'ConditionError') toast.error(errorText(t, error))
@@ -46,6 +45,6 @@ export default function LessonEditorPage({ editing = false }) {
     <PageHeader title={t(editing ? 'edit' : 'add')} actions={<Button variant="outline" disabled={busy} onClick={back}>{t('back')}</Button>} />
     {!current || ['idle', 'loading'].includes(state.status) ? <Card><Skeleton lines={5} /></Card> :
       state.error ? <Card><ContentError error={state.error} onRetry={() => setRefresh(v => v + 1)} /></Card> :
-      <LessonForm key={scope} lesson={editing ? state.data : null} busy={busy} onSave={save} onCancel={back} />}
+      <LessonForm key={scope} lesson={editing ? state.data : null} busy={busy} draftScope={scope} onSave={save} onSaved={back} onCancel={back} />}
   </div>
 }

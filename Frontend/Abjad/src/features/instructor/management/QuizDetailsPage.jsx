@@ -71,7 +71,6 @@ export default function QuizDetailsPage() {
   }
   async function saveQuestion(data){
     await resource.mutate(editor.id?'patch':'post',path+'/questions'+(editor.id?'/'+editor.id:''),{...data,points:1})
-    setEditor(null)
   }
   async function saveGrade(event){
     event.preventDefault()
@@ -91,7 +90,7 @@ export default function QuizDetailsPage() {
           </div>
         </Card>
         <div className="flex justify-between items-center"><h2>{t('exercises:questions')}</h2>{draft&&<Button disabled={busy||questions.length>=required} onClick={()=>setEditor({})}>{t('exercises:addQuestion')}</Button>}</div>
-        <QuestionList questions={questions} draft={draft} busy={busy} onMove={move} onEdit={setEditor} onDelete={q=>setConfirmation({method:'delete',url:path+'/questions/'+q.id})}/>
+        <QuestionList questions={questions} draft={draft} busy={busy} onMove={move} onEdit={setEditor} onDelete={q=>setConfirmation({method:'delete',url:path+'/questions/'+q.id, name:q.question_text, id:q.id})}/>
         <Card title={t('attempts')}>
           <ManagementState resource={attempts}>
             <DataTable label={t('attempts')} rows={attempts.data?.data??[]} columns={[
@@ -105,9 +104,15 @@ export default function QuizDetailsPage() {
       </>:<Card>{t('unavailable')}</Card>}
     </ManagementState>
     <Modal title={t('common:edit')} open={title} onClose={()=>!busy&&setTitle(false)}>{title&&<ExerciseTitleForm group={quiz} busy={busy} onCancel={()=>setTitle(false)} onSave={async value=>{await resource.mutate('patch',path,{title:value});setTitle(false)}}/>}</Modal>
-    <Modal title={t('exercises:questions')} size="lg" open={!!editor} onClose={()=>!busy&&setEditor(null)}>{editor&&<QuestionForm question={editor.id?editor:null} busy={busy} onSave={saveQuestion} onCancel={()=>setEditor(null)}/>}</Modal>
+    <Modal title={t('exercises:questions')} size="lg" open={!!editor} onClose={()=>!busy&&setEditor(null)}>{editor&&<QuestionForm draftScope={path + ':' + (editor.id ?? 'new')} question={editor.id?editor:null} busy={busy} onSave={saveQuestion} onSaved={()=>setEditor(null)} onCancel={()=>setEditor(null)}/>}</Modal>
     <Modal title={t('previewQuiz')} size="lg" open={preview} onClose={()=>setPreview(false)}>{preview&&<Preview questions={questions}/>}</Modal>
-    <ConfirmDialog open={!!confirmation} title={t('management:confirmAction')} busy={busy} onClose={()=>!busy&&setConfirmation(null)} onConfirm={confirm}>{t('confirmQuiz')}</ConfirmDialog>
+    <ConfirmDialog open={!!confirmation} title={t('management:confirmAction')} busy={busy} onClose={()=>!busy&&setConfirmation(null)} onConfirm={confirm}
+      confirmLabel={confirmation?.method === 'delete' ? t('common:remove') :
+        t(confirmation?.data?.status === 'published' ? 'exercises:publish' : 'exercises:draft')}
+      verifyText={confirmation?.method === 'delete' ? confirmation.id ?? quiz?.id : undefined}>
+      {confirmation?.method === 'delete' ? t('common:ux.deleteRecord', { name: confirmation.name ?? quiz?.title }) :
+        t('common:ux.changeQuiz', { name: quiz?.title })}
+    </ConfirmDialog>
     <Modal title={t('adjustGrade')} open={!!grade} onClose={()=>!attempts.busy&&setGrade(null)}>{grade&&<form className="space-y-4" onSubmit={saveGrade}>
       <Input label={t('score')} type="number" min={0} max={100} step=".01" required value={grade.score} onChange={e=>setGrade({...grade,score:e.target.value})}/>
       <Textarea label={t('reason')} required maxLength={1000} value={grade.reason} onChange={e=>setGrade({...grade,reason:e.target.value})}/>

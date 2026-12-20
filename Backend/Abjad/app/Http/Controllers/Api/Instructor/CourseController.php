@@ -43,7 +43,11 @@ class CourseController extends Controller
     {
         return [
             'success' => true,
-            'data' => $course->load(['level', 'category'])->loadCount(['lessons', 'enrollments']),
+            'data' => $course->load(['level', 'category'])->loadCount([
+                'lessons', 'enrollments',
+                'lessons as lessons_missing_accessibility_count' => fn ($query) => $query
+                    ->where(fn ($lesson) => $lesson->whereNull('transcript')->orWhereNull('captions_language')),
+            ]),
         ];
     }
 

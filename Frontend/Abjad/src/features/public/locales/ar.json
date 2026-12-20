@@ -39,7 +39,11 @@
     "unsupported": "التسجيل الصوتي غير مدعوم بهالمتصفح.",
     "recordingError": "تعذّر تسجيل الصوت. جرّب مرة ثانية.",
     "micPermission": "اسمح للمتصفح باستخدام المايك وجرّب مرة ثانية.",
-    "micError": "تعذّر فتح المايك. تأكد إنه موصول وجرّب مرة ثانية."
+    "micError": "تعذّر فتح المايك. تأكد إنه موصول وجرّب مرة ثانية.",
+    "writeInstead": "اكتب سؤالك بدل استخدام الميكروفون",
+    "question": "سؤالك",
+    "sendQuestion": "إرسال السؤال",
+    "questionError": "تعذّر إرسال السؤال. حاول مجددًا."
   },
   "learning": {
     "title": "كيف ستتعلّم؟",
@@ -100,6 +104,12 @@
     "clear": "مسح الفلاتر",
     "allCourses": "جميع الدورات",
     "searchResults": "نتائج البحث",
+    "resultCount_zero": "لا توجد دورات مطابقة",
+    "resultCount_one": "دورة واحدة",
+    "resultCount_two": "دورتان",
+    "resultCount_few": "{{count}} دورات",
+    "resultCount_many": "{{count}} دورة",
+    "resultCount_other": "{{count}} دورة",
     "noMatches": "ما في دورات مطابقة لبحثك.",
     "filterError": "تعذّر تحميل خيارات التصنيف والمستوى.",
     "firstPage": "العودة إلى الصفحة الأولى"

@@ -59,7 +59,7 @@ export default function PlacementTestPage() {
     return () => { active = false }
   }, [navigate, checkAgain, course])
 
-  async function startTest() {
+  async function startTest(variant = 'standard') {
     setErrorKey('')
     setStage('loadingTest')
 
@@ -71,9 +71,9 @@ export default function PlacementTestPage() {
         return
       }
 
-      const placementTest = await getPlacementTest()
+      const placementTest = await getPlacementTest(variant)
       const questions = placementTest?.questions
-      let valid = Array.isArray(questions) && questions.length === 15
+      let valid = Array.isArray(questions) && (variant === 'standard' ? questions.length === 15 : questions.length > 0 && questions.every(question => !question.audio_url))
       const ids = new Set()
 
       if (valid) {
@@ -122,7 +122,7 @@ export default function PlacementTestPage() {
   }
 
   async function submitAnswers() {
-    if (submitting || !test || Object.keys(answers).length !== 15) return
+    if (submitting || !test || Object.keys(answers).length !== test.questions.length) return
 
     const submittedAnswers = test.questions.map(function (question) {
       return { question_id: question.id, value: answers[question.id] }
@@ -131,7 +131,7 @@ export default function PlacementTestPage() {
     setSubmitting(true)
     setErrorKey('')
     try {
-      await submitPlacementTest(submittedAnswers)
+      await submitPlacementTest(submittedAnswers, test.variant)
       setConfirmOpen(false)
       navigate('/student/placement-test/result', { replace: true, state: { course } })
     } catch (error) {
@@ -201,26 +201,30 @@ export default function PlacementTestPage() {
             <li>{t('placementLevelExplanation')}</li>
           </ul>
           {errorKey && <ErrorMessage>{t(errorKey)}</ErrorMessage>}
-          <Button onClick={startTest}>{t('placementStart')}</Button>
+          <div className="flex flex-wrap gap-3">
+            <Button onClick={() => startTest()}>{t('placementStart')}</Button>
+            <Button variant="outline" onClick={() => startTest('without_audio')}>{t('common:ux.placementWithoutAudio')}</Button>
+          </div>
+          <p className="text-sm text-muted">{t('common:ux.placementWithoutAudioHint')}</p>
         </Card>
       )}
 
       {stage === 'questions' && question && (
         <div className="max-w-3xl space-y-5">
-          <QuizProgress currentQuestion={currentIndex + 1} totalQuestions={15} answeredQuestions={answeredCount}
+          <QuizProgress currentQuestion={currentIndex + 1} totalQuestions={test.questions.length} answeredQuestions={answeredCount}
             label={t('placementProgress')} />
           <QuestionCard question={question} selectedAnswer={answers[question.id]} onAnswerChange={changeAnswer} />
           {errorKey && <ErrorMessage>{t(errorKey)}</ErrorMessage>}
           <div className="flex flex-wrap justify-between gap-3">
             <Button variant="outline" disabled={currentIndex === 0 || submitting} onClick={() => setCurrentIndex(currentIndex - 1)}>{t('previous')}</Button>
-            {currentIndex < 14 ? (
+            {currentIndex < test.questions.length - 1 ? (
               <Button disabled={submitting} onClick={() => setCurrentIndex(currentIndex + 1)}>{t('next')}</Button>
             ) : (
-              <Button disabled={answeredCount !== 15 || submitting} onClick={() => setConfirmOpen(true)}>{t('placementSubmit')}</Button>
+              <Button disabled={answeredCount !== test.questions.length || submitting} onClick={() => setConfirmOpen(true)}>{t('placementSubmit')}</Button>
             )}
           </div>
-          {currentIndex === 14 && answeredCount !== 15 && (
-            <p className="text-sm text-muted" role="status">{t('placementCompleteAll', { remaining: 15 - answeredCount })}</p>
+          {currentIndex === test.questions.length - 1 && answeredCount !== test.questions.length && (
+            <p className="text-sm text-muted" role="status">{t('placementCompleteAll', { remaining: test.questions.length - answeredCount })}</p>
           )}
         </div>
       )}

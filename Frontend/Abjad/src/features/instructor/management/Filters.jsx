@@ -11,9 +11,9 @@ export function CourseSelect({ courses = [], value, onChange, required = false }
     options={[{ value: '', label: t(required ? 'chooseCourse' : 'all') }, ...courses.map(course => ({ value: String(course.id), label: course.title }))]} />
 }
 
-export default function Filters({ courses, onApply, search = true, dates = false, ratings = false }) {
+export default function Filters({ courses, onApply, initialValues, search = true, dates = false, ratings = false }) {
   const { t } = useTranslation('instructorManagement')
-  const [form, setForm] = useState({ search: '', course_id: '', date_from: '', date_to: '', course_rating: '', instructor_rating: '' })
+  const [form, setForm] = useState({ search: '', course_id: '', date_from: '', date_to: '', course_rating: '', instructor_rating: '', ...initialValues })
   const change = (field, value) => setForm(previous => ({ ...previous, [field]: value }))
   return <Card>
     <form className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-4" onSubmit={event => {

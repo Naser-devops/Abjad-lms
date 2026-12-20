@@ -57,6 +57,10 @@ function CourseContent({ enrollmentId, coursesPath }) {
   const [courseStatus, setCourseStatus] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [focusMode, setFocusMode] = useState(false)
+  const lessonOutline = useRef(null)
+  const [lessonsOpen, setLessonsOpen] = useState(false)
+  const [justCompleted, setJustCompleted] = useState(null)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [errorKey, setErrorKey] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -161,6 +165,8 @@ function CourseContent({ enrollmentId, coursesPath }) {
       setCompletedIds(finished)
       setCourseStatus(saved.status)
 
+      setJustCompleted(currentLesson.id)
+
       // Refresh if progress also changed in another tab.
       if (Number(saved.completed_lessons_count) !== finished.length) {
         setAttempt(attempt + 1)
@@ -193,13 +199,15 @@ function CourseContent({ enrollmentId, coursesPath }) {
 
     setSaveError('')
     setCurrentIndex(index)
+    setLessonsOpen(false)
     playerRef.current.focus({ preventScroll: true })
     playerRef.current.scrollIntoView({ block: 'start' })
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={<bdi>{course.title}</bdi>} />
+    <div className="course-study space-y-6" data-focus={focusMode}>
+      <PageHeader title={<bdi>{course.title}</bdi>} actions={<Button variant="outline" aria-pressed={focusMode}
+        onClick={() => setFocusMode(value => !value)}>{t(focusMode ? 'common:ux.exitFocus' : 'common:ux.focusMode')}</Button>} />
       <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" to={'/student/quizzes?courseId=' + course.id}>
         {t('quizCourseLink')}
       </Link>
@@ -219,7 +227,7 @@ function CourseContent({ enrollmentId, coursesPath }) {
         </div>
       )}
 
-      <div className="grid items-start gap-6 wide:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="course-study-grid">
         <div ref={playerRef} tabIndex={-1} className="min-w-0 scroll-mt-4 rounded-lg">
           <Card className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
@@ -231,6 +239,11 @@ function CourseContent({ enrollmentId, coursesPath }) {
             </div>
             <h2 aria-live="polite"><bdi>{currentLesson.title}</bdi></h2>
 
+            <Button variant="outline" className="course-lesson-toggle" aria-expanded={lessonsOpen} aria-controls="course-lesson-outline"
+              onClick={() => {
+                setLessonsOpen(!lessonsOpen)
+                if (!lessonsOpen) requestAnimationFrame(() => lessonOutline.current?.focus())
+              }}>{t('common:ux.showLessons')}</Button>
             <LessonVideo
               key={currentLesson.id}
               courseId={course.id}
@@ -252,8 +265,9 @@ function CourseContent({ enrollmentId, coursesPath }) {
 
             {saveError && <ErrorMessage>{t(saveError)}</ErrorMessage>}
 
-            {currentLesson.description && <p dir="auto">{currentLesson.description}</p>}
+            {currentLesson.description && <p className="readable-content" dir="auto">{currentLesson.description}</p>}
 
+            {justCompleted === currentLesson.id && <p role="status" className="font-semibold text-success">{t('lessonCompleted')}</p>}
             <div className="flex flex-wrap justify-between gap-3 border-t border-border pt-4">
               <Button
                 variant="outline"
@@ -269,12 +283,13 @@ function CourseContent({ enrollmentId, coursesPath }) {
                 onClick={() => selectLesson(currentIndex + 1)}
                 endIcon={<ChevronRight size={18} className="rtl:rotate-180" aria-hidden="true" />}
               >
-                {t('next')}
+                {lessons[currentIndex + 1] && lessonDone ? t('common:ux.nextLesson', { title: lessons[currentIndex + 1].title }) : t('next')}
               </Button>
             </div>
           </Card>
         </div>
 
+        <div id="course-lesson-outline" ref={lessonOutline} tabIndex={-1} className="course-lesson-outline" data-open={lessonsOpen}>
         <LessonList
           lessons={lessons}
           completedIds={completedIds}
@@ -283,6 +298,7 @@ function CourseContent({ enrollmentId, coursesPath }) {
           onSelect={selectLesson}
           saving={saving}
         />
+        </div>
       </div>
     </div>
   )

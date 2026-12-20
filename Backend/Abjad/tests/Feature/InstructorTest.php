@@ -66,6 +66,30 @@ class InstructorTest extends TestCase
         return ['specialization' => 'Arabic', 'experience_years' => 2, 'qualification' => 'BA', 'cv' => UploadedFile::fake()->create('cv.pdf', 10, 'application/pdf'), 'certificates' => [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]];
     }
 
+    public function test_authoring_drafts_are_private_and_reject_stale_updates(): void
+    {
+        $this->approve();
+        $url = '/api/instructor/drafts/course:new';
+        $this->getJson($url)->assertOk()->assertJsonPath('data.version', 0);
+        $this->putJson($url, ['version' => 0, 'values' => ['title' => 'Saved draft']])
+            ->assertOk()->assertJsonPath('data.version', 1);
+        $this->putJson($url, ['version' => 0, 'values' => ['title' => 'Stale tab']])->assertConflict();
+        $this->putJson($url, ['version' => 1, 'values' => ['password' => 'Not a draft field']])->assertUnprocessable();
+
+        $other = $this->teacher();
+        $application = $other->application()->create(['specialization' => 'Arabic', 'qualification' => 'BA', 'cv' => 'test.pdf', 'certificates' => []]);
+        $application->approval_status = 'approved';
+        $application->save();
+        Auth::forgetGuards();
+        $this->actingAs($other, 'instructor')->getJson($url)
+            ->assertOk()->assertJsonPath('data.values', null);
+        Auth::forgetGuards();
+        $this->actingAs($this->owner, 'instructor')->getJson($url)
+            ->assertOk()->assertJsonPath('data.values.title', 'Saved draft');
+        $this->putJson($url, ['version' => 1, 'values' => null])->assertOk()->assertJsonPath('data.version', 2);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.values', null);
+    }
+
     public function test_application_documents_and_resubmission(): void
     {
         $url = '/api/instructor/application';

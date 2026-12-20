@@ -39,10 +39,14 @@
   "payments": "Payments",
   "plans": "Plans",
   "home": "Home",
+  "mainNavigation": "Main navigation",
   "browse": "Courses",
   "categories": "Categories",
   "pricing": "Pricing",
   "teach": "Become an Instructor",
   "application": "Instructor application",
-  "levelExam": "Level exam"
+  "levelExam": "Level exam",
+  "peopleAndRequests": "People and requests",
+  "coursesAndEnrollments": "Courses and enrollments",
+  "billing": "Billing"
 }

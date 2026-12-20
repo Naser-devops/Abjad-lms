@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BookOpen, Users } from 'lucide-react'
 import Tabs from '../../../../components/common/Tabs'
@@ -23,14 +23,16 @@ import { fetchCourse } from '../courseSlice'
 export default function CourseDetailsPage() {
   const { id } = useParams()
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'lessons' ? 'lessons' : 'overview'
+  const selectedTab = params.get('tab')
+  const tab = ['lessons', 'preview'].includes(selectedTab) ? selectedTab : 'overview'
   const { t, i18n } = useTranslation('courses')
   const navigate = useNavigate()
+  const { state } = useLocation()
   const dispatch = useDispatch()
   const { selected: course, detailStatus, detailError, mutationStatus } = useSelector(state => state.instructorCourses)
   const [confirmation, setConfirmation] = useState(null)
   const [refresh, setRefresh] = useState(0)
-  const back = () => navigate('/instructor/courses')
+  const back = () => navigate('/instructor/courses' + (state?.fromCourseSearch ? '?' + state.fromCourseSearch : ''))
 
   useEffect(() => {
     const request = dispatch(fetchCourse(id))
@@ -46,11 +48,21 @@ export default function CourseDetailsPage() {
   return <div className="space-y-6">
     <PageHeader title={course.title} actions={<div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={back}>{t('back')}</Button>
-      <Button variant="secondary" onClick={() => navigate('/instructor/courses/' + id + '/edit')}>{t('common:edit')}</Button>
+      <Button variant="secondary" onClick={() => navigate('/instructor/courses/' + id + '/edit', { state })}>{t('common:edit')}</Button>
       <Button variant="outline" onClick={() => navigate('/instructor/quizzes?course_id=' + id)}>{t('instructorManagement:quizzes')}</Button>
       <CourseActions course={course} busy={mutationStatus === 'loading'} details onAction={action => setConfirmation({ course, action })} />
     </div>} />
-    <Tabs label={t('lessons:title')} value={tab} onChange={value => setParams(value === 'lessons' ? { tab: 'lessons' } : {})} items={[
+    {course.status !== 'published' && <Card className="space-y-3">
+      <ol className="flex flex-wrap gap-3">
+        <li><Button variant="outline" onClick={() => navigate('/instructor/courses/' + id + '/edit', { state })}>{t('common:ux.buildBasics')}</Button></li>
+        <li><Button variant="outline" onClick={() => setParams({ tab: 'lessons' }, { state })}>{t('common:ux.buildLessons')} <bdi>({course.lessons_count})</bdi></Button></li>
+        <li><Button variant="outline" onClick={() => setParams({ tab: 'preview' }, { state })}>{t('common:ux.buildPreview')}</Button></li>
+      </ol>
+      <p className="text-sm text-muted">{t(course.lessons_count ? 'common:ux.buildPreviewHint' : 'common:ux.buildNeedLesson')}</p>
+      {course.lessons_missing_accessibility_count > 0 && <p className="text-sm text-warning">
+        {t('common:ux.accessibilityPending', { count: course.lessons_missing_accessibility_count })}</p>}
+    </Card>}
+    <Tabs label={t('lessons:title')} value={tab} onChange={value => setParams(value === 'overview' ? {} : { tab: value }, { state })} items={[
       { value: 'overview', label: t('lessons:overview'), content: <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card className="space-y-4">
@@ -79,6 +91,13 @@ export default function CourseDetailsPage() {
           </Card>}
           {course.preview_video && !embed && <Card><p>{t('unsupportedVideo')}</p></Card>}
       </div> },
+      { value: 'preview', label: t('common:ux.previewCourse'), content: tab === 'preview' && <Card className="space-y-4">
+        <p className="font-semibold text-primary">{t('common:ux.previewCourse')}</p>
+        <ContentImage src={getImageUrl(course.thumbnail)} className="aspect-video w-full max-w-xl" />
+        <h2 dir="auto">{course.title}</h2>
+        <p dir="auto" className="readable-content">{course.description}</p>
+        {embed && <iframe title={t('previewVideo')} src={embed} className="aspect-video w-full max-w-xl rounded-sm" loading="lazy" allowFullScreen />}
+      </Card> },
       { value: 'lessons', label: t('lessons:title'), content: tab === 'lessons' && <LessonList courseId={id} onChanged={() => setRefresh(v => v + 1)} /> },
     ]} />
     <CourseActionDialog confirmation={confirmation} onClose={() => setConfirmation(null)}

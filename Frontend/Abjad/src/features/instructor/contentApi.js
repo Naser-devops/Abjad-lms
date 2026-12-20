@@ -41,7 +41,7 @@ export function applyFieldErrors(error, setError, t, keys) {
   for (const [field, messages] of Object.entries(error?.fields ?? {})) {
     if (!keys.includes(field)) continue
     const unique = field === 'name' && messages.some(message => /already been taken|unique/i.test(message))
-    setError(field, { type: 'server', message: t(unique ? 'duplicateName' : 'invalid_' + field) })
+    setError(field, { type: 'server', message: t(unique ? 'duplicateName' : 'invalid_' + field, { defaultValue: t('common:ux.invalid_' + field) }) })
   }
 }
 

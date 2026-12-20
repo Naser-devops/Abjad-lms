@@ -31,8 +31,11 @@ export default function CourseActionDialog({ confirmation, onClose, onSuccess })
     }
   }
   return <ConfirmDialog open={!!confirmation} title={t('management:confirmAction')} busy={busy}
-    confirmLabel={confirmLabel} confirmVariant={action === 'delete' ? 'danger' : 'primary'}
+    verifyText={action === 'delete' ? confirmation.course.id : undefined} confirmLabel={confirmLabel} confirmVariant={action === 'delete' ? 'danger' : 'primary'}
     onClose={() => !busy && onClose()} onConfirm={confirm}>
-    {confirmation && <p>{t('confirm_' + confirmation.action, { title: confirmation.course.title })}</p>}
+    {confirmation && <>
+      <p>{t('confirm_' + confirmation.action, { title: confirmation.course.title })}</p>
+      <p className="mt-2 text-muted">{t('common:ux.courseAction_' + action)}</p>
+    </>}
   </ConfirmDialog>
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../../../api/axios'
 import { useTranslation } from 'react-i18next'
 import { ExternalLink } from 'lucide-react'
@@ -59,6 +60,7 @@ function usePlaybackTime(frame, videoId, enrollmentId, lessonId) {
 export default function LessonVideo({ courseId, enrollmentId, lesson, children }) {
   const frame = useRef(null)
   const { t } = useTranslation()
+  const [materials, setMaterials] = useState(null)
   const [videoId, setVideoId] = useState('')
   const [errorKey, setErrorKey] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -73,6 +75,7 @@ export default function LessonVideo({ courseId, enrollmentId, lesson, children }
 
         if (controller.signal.aborted) return
 
+        setMaterials(details)
         const id = getYouTubeId(details.video_url)
 
         if (id) {
@@ -128,7 +131,8 @@ export default function LessonVideo({ courseId, enrollmentId, lesson, children }
         className="block aspect-video min-h-[200px] w-full rounded-md border-0 bg-sidebar"
         title={lesson.title}
         ref={frame}
-        src={'https://www.youtube.com/embed/' + videoId + '?enablejsapi=1&origin=' + encodeURIComponent(window.location.origin)}
+        src={'https://www.youtube.com/embed/' + videoId + '?enablejsapi=1&origin=' + encodeURIComponent(window.location.origin) + (materials?.captions_language
+          ? '&cc_load_policy=1&cc_lang_pref=' + encodeURIComponent(materials.captions_language.split('-')[0]) : '')}
         referrerPolicy="strict-origin-when-cross-origin"
         allow="encrypted-media; picture-in-picture"
         allowFullScreen
@@ -146,6 +150,18 @@ export default function LessonVideo({ courseId, enrollmentId, lesson, children }
         </a>
         {children}
       </div>
+      {materials?.captions_language && <p className="text-sm text-muted">{t('ux.captionLanguage', { language: materials.captions_language })}</p>}
+      {materials?.transcript ? <details className="rounded-md border border-border px-3">
+        <summary className="min-h-11 py-3 font-semibold">{t('ux.transcript')}</summary>
+        <p dir="auto" className="readable-content pb-3">{materials.transcript}</p>
+      </details> : <p className="text-sm text-muted">{t('ux.transcriptUnavailable')}</p>}
+      {(materials?.resource_url || materials?.quizzes?.length > 0) && <section className="space-y-1 border-t border-border pt-3">
+        <h3 className="text-base font-semibold">{t('ux.lessonMaterials')}</h3>
+        {materials.resource_url && <a href={materials.resource_url} target="_blank" rel="noopener noreferrer"
+          className="flex min-h-11 items-center gap-2 text-primary underline"><bdi>{materials.resource_label}</bdi><ExternalLink size={16} aria-hidden="true" /></a>}
+        {materials.quizzes?.map(quiz => <Link key={quiz.id} to={'/student/courses/' + courseId + '/quizzes/' + quiz.id}
+          className="flex min-h-11 items-center gap-2 text-primary underline">{t('ux.lessonExercise')} · <bdi>{quiz.title}</bdi></Link>)}
+      </section>}
     </div>
   )
 }
