@@ -88,6 +88,26 @@ class FinalControllersTest extends TestCase
         $this->assertSame(0, $quiz->quizAttempts()->count());
     }
 
+    public function test_placement_without_audio_preserves_scope_and_identifies_the_variant(): void
+    {
+        $this->seed(\Database\Seeders\PlacementTestSeeder::class);
+        $student = User::factory()->create()->fresh();
+        $this->actingAs($student, 'student');
+        $standard = $this->getJson('/api/student/placement')->assertOk()->json('data.questions');
+        $questions = $this->getJson('/api/student/placement?variant=without_audio')
+            ->assertOk()->assertJsonCount(12, 'data.questions')->json('data.questions');
+        $answers = array_map(fn ($question) => ['question_id' => $question['id'], 'value' => $question['options'][0]], $questions);
+        $excluded = array_values(array_filter($standard, fn ($question) => $question['audio_url']));
+        $wrong = $answers;
+        $wrong[0] = ['question_id' => $excluded[0]['id'], 'value' => $excluded[0]['options'][0]];
+        $this->postJson('/api/student/placement/submit', ['variant' => 'without_audio', 'answers' => $wrong])->assertUnprocessable();
+        $this->postJson('/api/student/placement/submit', ['answers' => $answers])->assertUnprocessable();
+        $this->postJson('/api/student/placement/submit', ['variant' => 'without_audio', 'answers' => $answers])
+            ->assertCreated()->assertJsonPath('data.attempt.assessment_variant', 'without_audio');
+        $this->getJson('/api/student/placement/result')
+            ->assertOk()->assertJsonPath('data.attempt.assessment_variant', 'without_audio');
+    }
+
     public function test_dashboards_use_owned_learning_records(): void
     {
         $level = Level::create(['name' => 'Beginner', 'sort_order' => 1]);

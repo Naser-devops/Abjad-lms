@@ -3,9 +3,10 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
 } from 'recharts'
 import Card from '../../../../components/common/Card'
+import ChartValues from '../../../../components/common/ChartValues'
 import EmptyState from '../../../../components/feedback/EmptyState'
 
-const chartColors = ['var(--dashboard-chart-muted)', 'var(--dashboard-chart)', 'var(--color-border)']
+const chartColors = ['var(--dashboard-chart-muted)', 'var(--dashboard-chart)', 'var(--color-warning)']
 
 function ChartCard({ data, title, statuses = false, donut = false }) {
   const { t } = useTranslation('adminDashboard')
@@ -20,9 +21,9 @@ function ChartCard({ data, title, statuses = false, donut = false }) {
 
   return <Card title={title}>
     {!points.length || (donut && !total) ? <EmptyState /> : donut ? <div className="dashboard-donut-layout">
-      <div className="dashboard-chart relative" dir="ltr">
+      <div className="dashboard-chart relative" dir="ltr" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
+          <PieChart accessibilityLayer={false}>
             <Pie data={points} dataKey="total" nameKey="label" innerRadius="63%" outerRadius="87%"
               stroke="var(--color-surface)" isAnimationActive={false}>
               {points.map((point, index) => <Cell key={point.label} fill={chartColors[index % chartColors.length]} />)}
@@ -35,15 +36,16 @@ function ChartCard({ data, title, statuses = false, donut = false }) {
           <span className="text-xs text-muted">{t('count')}</span>
         </div>
       </div>
-      <div className="grid gap-2">
-        {points.map((point, index) => <div className="flex items-center gap-2 text-sm" key={point.label}>
+      <ul className="grid gap-2">
+        {points.map((point, index) => <li className="flex items-center gap-2 text-sm" key={point.label}>
           <span className="size-2.5 rounded-sm" style={{ background: chartColors[index % chartColors.length] }} />
           <span className="flex-1">{point.label}</span><strong>{point.total}</strong>
-        </div>)}
-      </div>
-    </div> : <div className="dashboard-chart" dir="ltr" aria-label={title}>
+        </li>)}
+      </ul>
+    </div> : <>
+    <div className="dashboard-chart" dir="ltr" aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <BarChart accessibilityLayer={false} data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--color-border)" />
           <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
           <YAxis allowDecimals={false} width={30} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
@@ -52,7 +54,9 @@ function ChartCard({ data, title, statuses = false, donut = false }) {
             maxBarSize={28} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
-    </div>}
+    </div>
+    <ChartValues points={points} />
+    </>}
   </Card>
 }
 

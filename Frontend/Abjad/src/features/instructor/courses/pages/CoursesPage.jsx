@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import FilterSummary from '../../../../components/tables/FilterSummary'
+import { useEffect, useMemo, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -20,7 +22,13 @@ export default function CoursesPage() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
   const { items, pagination, status, error, options, optionsError, mutationStatus } = useSelector(state => state.instructorCourses)
-  const [filters, setFilters] = useState({ search: '', category_id: '', level_id: '', status: '', sort_by: 'created_at', sort_dir: 'desc', page: 1, per_page: 12 })
+  const [query, setQuery] = useSearchParams()
+  const filters = useMemo(() => ({ search: query.get('search') ?? '', category_id: query.get('category_id') ?? '',
+    level_id: query.get('level_id') ?? '', status: query.get('status') ?? '',
+    sort_by: query.get('sort_by') || 'created_at', sort_dir: query.get('sort_dir') || 'desc',
+    page: Math.max(1, Number.parseInt(query.get('page'), 10) || 1), per_page: 12 }), [query])
+  const filtered = Boolean(filters.search || filters.category_id || filters.level_id || filters.status ||
+    filters.sort_by !== 'created_at' || filters.sort_dir !== 'desc')
   const [refresh, setRefresh] = useState(0)
   const [confirmation, setConfirmation] = useState(null)
   const loading = status === 'idle' || status === 'loading'
@@ -38,7 +46,11 @@ export default function CoursesPage() {
   }, [dispatch, filters, refresh])
 
   function change(key, value) {
-    setFilters(previous => ({ ...previous, [key]: value, page: key === 'page' ? value : 1 }))
+    const next = new URLSearchParams(query)
+    if (value) next.set(key, String(value))
+    else next.delete(key)
+    if (key !== 'page') next.delete('page')
+    setQuery(next, { replace: key !== 'page' })
   }
 
   function refreshList(action) {
@@ -52,13 +64,16 @@ export default function CoursesPage() {
     } />
     <Card>
       <CourseFilters filters={filters} options={options} onChange={change} />
+      <FilterSummary total={loading || error ? undefined : pagination?.total} active={filtered} onClear={() => setQuery({})} />
       {optionsError && <ContentError error={optionsError} onRetry={() => dispatch(fetchCourseOptions())} />}
     </Card>
     {loading ? <Card><Skeleton lines={6} /></Card> : error ? <Card><ContentError error={error} onRetry={refreshList} /></Card> :
       items.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {items.map(course => <CourseCard key={course.id} course={course} busy={busy}
+        {items.map(course => <CourseCard key={course.id} course={course} busy={busy} returnQuery={query.toString()}
           onAction={(course, action) => setConfirmation({ course, action })} />)}
-      </div> : <Card><EmptyState title={t('empty')} description={t('emptyHint')} /></Card>}
+      </div> : <Card>{filtered ? <FilterSummary active onClear={() => setQuery({})} empty /> :
+        <EmptyState title={t('empty')} description={t('emptyHint')} action={<Button
+          onClick={() => navigate('/instructor/courses/create')}>{t('common:ux.firstCourse')}</Button>} />}</Card>}
     {pagination && <Pagination meta={pagination} disabled={loading || !!error} onPageChange={page => change('page', page)} />}
     <CourseActionDialog confirmation={confirmation} onClose={() => setConfirmation(null)} onSuccess={refreshList} />
   </div>

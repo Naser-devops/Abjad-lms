@@ -51,9 +51,9 @@ export function EarningsPage() {
       {data && <>
         <MoneySummary data={data} currency={data.currency} />
         <Card title={t('earningsChart')}>
-          {data.history.data.length ? <div className="h-64 min-w-0" role="img" aria-label={t('earningsChart')}>
+          {data.history.data.length ? <div className="h-64 min-w-0" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[...data.history.data].reverse()}><XAxis dataKey="period_month" tickFormatter={value => value.slice(0, 7)} />
+              <BarChart accessibilityLayer={false} data={[...data.history.data].reverse()}><XAxis dataKey="period_month" tickFormatter={value => formatDate(value, { month: 'short', year: 'numeric', timeZone: 'UTC' })} />
                 <YAxis /><Tooltip formatter={value => formatCurrency(value, data.currency, i18n.language)} />
                 <Bar dataKey="amount" name={t('earnings')} fill="var(--color-primary)" />
               </BarChart>
@@ -61,8 +61,8 @@ export function EarningsPage() {
         </Card>
         <Card title={t('history')}>
           <DataTable label={t('history')} rows={data.history.data} columns={[
-            { key: 'period_month', label: t('month'), render: value => value.slice(0, 7) },
-            { key: 'amount', label: t('amount'), render: value => formatCurrency(value, data.currency, i18n.language) },
+            { key: 'period_month', type: 'date', label: t('month'), render: value => formatDate(value, { month: 'short', year: 'numeric', timeZone: 'UTC' }) },
+            { key: 'amount', type: 'numeric', label: t('amount'), render: value => formatCurrency(value, data.currency, i18n.language) },
             { key: 'watch_seconds', label: t('watchSeconds') },
             { key: 'status', label: t('common:status'), render: value => <Badge>{t(value, { defaultValue: value })}</Badge> },
           ]} />
@@ -108,7 +108,7 @@ export function WithdrawalsPage() {
     <ManagementState resource={resource}>
       {resource.data && <Card title={t('history')}>
         <DataTable label={t('history')} rows={resource.data.data} columns={[
-          { key: 'amount', label: t('amount'), render: (value, row) => formatCurrency(value, row.currency, i18n.language) },
+          { key: 'amount', type: 'numeric', label: t('amount'), render: (value, row) => formatCurrency(value, row.currency, i18n.language) },
           { key: 'status', label: t('common:status'), render: value => <Badge>{t(value, { defaultValue: value })}</Badge> },
           { key: 'requested_at', label: t('date'), render: value => value ? formatDate(value) : '—' },
         ]} actions={row => <Button variant="outline" onClick={() => setSelected(row.id)}>{t('view')}</Button>} />

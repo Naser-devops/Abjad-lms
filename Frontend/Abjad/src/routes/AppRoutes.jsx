@@ -80,7 +80,7 @@ function AppRoutes() {
         <Routes>
 
             {/* Public Routes */}
-            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors", ai: "/ai-tutor" }} account={<AuthActions studentPath={studentDestinations.placement} />} footer={<HomeFooterLinks />} />}>
+            <Route element={<PublicLayout destinations={{ home: "/", browse: "/courses", categories: "/categories", instructors: "/instructors", ai: "/ai-tutor" }} account={<AuthActions studentPath={studentDestinations.dashboard} />} footer={<HomeFooterLinks />} />}>
 
                 <Route
                     index

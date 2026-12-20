@@ -51,9 +51,9 @@ export default function ReportsPage() {
           <StatCard label={t('watchHours')} value={data.total_watch_hours} />
         </div>
         <Card title={t('coursePerformance')}>
-          {data.course_performance.length ? <div className="h-64 min-w-0" role="img" aria-label={t('coursePerformance')}>
+          {data.course_performance.length ? <div className="h-64 min-w-0" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.course_performance}><CartesianGrid stroke="var(--color-border)" />
+              <BarChart accessibilityLayer={false} data={data.course_performance}><CartesianGrid stroke="var(--color-border)" />
                 <XAxis dataKey="title" tick={{ fill: 'var(--color-muted)' }} /><YAxis tick={{ fill: 'var(--color-muted)' }} />
                 <Tooltip contentStyle={{ background: 'var(--color-surface)', color: 'var(--color-text)' }} />
                 <Bar dataKey="enrolled" name={t('enrollments')} fill="var(--color-primary)" />

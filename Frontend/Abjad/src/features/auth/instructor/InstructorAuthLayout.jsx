@@ -12,7 +12,7 @@ function InstructorAuthLayout() {
 
     return (
 
-        <main className="min-h-dvh bg-background p-3 sm:p-6">
+        <main tabIndex={-1} className="min-h-dvh bg-background p-3 sm:p-6">
 
             <div className="mx-auto grid min-h-[calc(100dvh-3rem)] max-w-[1320px] overflow-hidden rounded-xl border border-border bg-surface shadow-card desk:grid-cols-[46%_54%]">
 

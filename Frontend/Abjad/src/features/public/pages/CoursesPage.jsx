@@ -84,7 +84,6 @@ export default function CoursesPage() {
 
       <Card>
         <CourseFilters
-          key={JSON.stringify([search, categoryId, levelId, requestVersion])}
           filters={{ search, category_id: categoryId, level_id: levelId }}
           categories={options.categories}
           levels={options.levels}
@@ -108,9 +107,12 @@ export default function CoursesPage() {
       </Card>
 
       <section aria-labelledby="catalog-results" aria-busy={status === 'loading'}>
-        <h2 id="catalog-results" className="mb-4 text-xl">
-          {t(hasFilters ? 'catalog.searchResults' : 'catalog.allCourses')}
-        </h2>
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="catalog-results" className="text-xl">{t(hasFilters ? 'catalog.searchResults' : 'catalog.allCourses')}</h2>
+          <p className="text-sm text-muted" role="status">
+            {status === 'success' && t('catalog.resultCount', { count: result.total })}
+          </p>
+        </div>
         {(status === 'idle' || status === 'loading') && <Loader />}
         {status === 'error' && (
           <GeneralError message={t('courses.error')} onRetry={() => setRequestVersion(version => version + 1)} />

@@ -13,6 +13,10 @@ class LessonRequest extends FormRequest
         return [
             'title' => $prefix.'|string|max:255',
             'description' => 'nullable|string',
+            'transcript' => 'nullable|string|max:20000',
+            'captions_language' => 'nullable|string|regex:/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/|max:35',
+            'resource_url' => 'nullable|url:https|required_with:resource_label|max:500',
+            'resource_label' => 'nullable|string|required_with:resource_url|max:255',
             'duration_seconds' => $prefix.'|integer|min:0|max:4294967295',
             'sort_order' => 'sometimes|integer|min:1',
             'video_url' => [

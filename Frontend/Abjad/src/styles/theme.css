@@ -21,7 +21,7 @@
   --color-control-border: #607680;
   --color-primary: var(--teal);
   --color-on-primary: var(--paper);
-  --color-secondary: var(--sea);
+  --color-secondary: #146c6d;
   --color-accent: var(--mint);
   --color-focus: var(--teal);
   --color-success: #15803d;
@@ -72,6 +72,7 @@
   --color-border: #28505a;
   --color-control-border: #a3bbc3;
   --color-primary: var(--mint);
+  --color-secondary: #74e1d0;
   --color-on-primary: var(--deep);
   --color-focus: var(--mint);
   --color-success: #4ade80;
@@ -80,6 +81,8 @@
   --color-info: #83bcff;
   --color-disabled: var(--deep);
   --color-interactive: #b6f6ed;
+  --color-danger: #ff9696;
+  --color-on-danger: #2c1012;
   --shadow-card: 0 6px 20px rgb(0 0 0 / 7%);
   --shadow-floating: 0 14px 36px rgb(0 0 0 / 30%);
 }

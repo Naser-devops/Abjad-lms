@@ -39,10 +39,14 @@
   "payments": "المدفوعات",
   "plans": "الخطط",
   "home": "الرئيسية",
+  "mainNavigation": "التنقّل الرئيسي",
   "browse": "الدورات",
   "categories": "الفئات",
   "pricing": "الخطط",
   "teach": "كن مدرّسًا",
   "application": "طلب المدرّس",
-  "levelExam": "اختبار المستوى"
+  "levelExam": "اختبار المستوى",
+  "peopleAndRequests": "الأشخاص والطلبات",
+  "coursesAndEnrollments": "الدورات والتسجيلات",
+  "billing": "الفوترة"
 }

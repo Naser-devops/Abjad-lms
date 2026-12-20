@@ -11,13 +11,23 @@ export default [
     ],
   },
   {
-    title: 'platform',
+    title: 'peopleAndRequests',
     items: [
       { id: 'users', icon: Users, children: ['all', 'students', 'instructors'] },
       { id: 'applications', icon: Files },
+    ],
+  },
+  {
+    title: 'coursesAndEnrollments',
+    items: [
       { id: 'catalog', icon: BookOpen },
       { id: 'levels', icon: Layers },
       { id: 'enrollments', icon: ListChecks },
+    ],
+  },
+  {
+    title: 'billing',
+    items: [
       { id: 'payments', icon: Wallet },
       { id: 'plans', icon: CreditCard },
     ],

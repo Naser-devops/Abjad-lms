@@ -39,7 +39,11 @@
     "unsupported": "This browser does not support audio recording.",
     "recordingError": "Audio recording failed. Please try again.",
     "micPermission": "Allow microphone access in your browser and try again.",
-    "micError": "The microphone could not open. Check that it is connected and try again."
+    "micError": "The microphone could not open. Check that it is connected and try again.",
+    "writeInstead": "Type a question instead",
+    "question": "Your question",
+    "sendQuestion": "Send question",
+    "questionError": "The question could not be sent. Please try again."
   },
   "learning": {
     "title": "How you’ll learn",
@@ -96,6 +100,8 @@
     "clear": "Clear filters",
     "allCourses": "All courses",
     "searchResults": "Search results",
+    "resultCount_one": "{{count}} course found",
+    "resultCount_other": "{{count}} courses found",
     "noMatches": "No courses match your search.",
     "filterError": "We couldn’t load the category and level filters.",
     "firstPage": "Go to the first page"

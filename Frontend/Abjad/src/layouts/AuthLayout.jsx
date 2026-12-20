@@ -32,7 +32,7 @@ function Arch() {
 
 export default function AuthLayout() {
   const { t } = useTranslation()
-  return <main className="grid min-h-dvh bg-surface desk:grid-cols-2">
+  return <main tabIndex={-1} className="grid min-h-dvh bg-surface desk:grid-cols-2">
     <div className="ink hidden content-center justify-items-center gap-6 p-8 desk:grid">
       <Logo /><Arch /><p className="text-xl font-semibold">{t('motto')}</p>
     </div>

@@ -35,7 +35,7 @@ export default function CourseEditorPage({ editing = false }) {
     try {
       const course = await dispatch(mutateCourse({ id: editing ? id : undefined, data })).unwrap()
       toast.success(t(editing ? 'updated' : 'created'))
-      navigate('/instructor/courses/' + course.id, { replace: true })
+      return course
     } catch (error) {
       if (error.status === 401) dispatch(clearInstructor())
       throw error
@@ -53,7 +53,8 @@ export default function CourseEditorPage({ editing = false }) {
     } />
     {optionsError || (editing && detailError) ? <Card><ContentError error={optionsError || detailError} onRetry={retry} /></Card> :
       ready ? <CourseForm key={editing ? id : 'new'} course={editing ? selected : null} options={options}
-        onSave={save} onCancel={() => navigate(returnTo)} busy={mutationStatus === 'loading'} /> :
+        draftScope={editing ? id : 'new'} onSave={save}
+        onSaved={course => navigate('/instructor/courses/' + course.id + (editing ? '' : '?tab=lessons'), { replace: true })} onCancel={() => navigate(returnTo)} busy={mutationStatus === 'loading'} /> :
         <Card><Skeleton lines={6} /></Card>}
   </div>
 }

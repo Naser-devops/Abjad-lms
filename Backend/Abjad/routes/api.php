@@ -172,6 +172,11 @@ Route::group([], function () {
             | 05. Instructor Dashboard - Course Management
             |--------------------------------------------------------------------------
             */
+            Route::get('drafts/{scope}', [InstructorApi\DraftController::class, 'show'])
+                ->where('scope', '(course|lesson|question):[A-Za-z0-9:_-]{1,105}');
+            Route::put('drafts/{scope}', [InstructorApi\DraftController::class, 'update'])
+                ->where('scope', '(course|lesson|question):[A-Za-z0-9:_-]{1,105}');
+
             Route::get('courses', [InstructorApi\CourseController::class, 'index'])->name('instructor.course.index');
             Route::post('courses', [InstructorApi\CourseController::class, 'store'])->name('instructor.course.store');
             Route::post('courses/{course}/enrollments', [InstructorApi\StudentController::class, 'enroll'])->middleware(EnsureCourseOwnership::class);

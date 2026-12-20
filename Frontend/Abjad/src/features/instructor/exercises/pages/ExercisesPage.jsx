@@ -79,7 +79,6 @@ export default function ExercisesPage() {
 
   async function saveQuestion(data) {
     await save({ operation: questionForm.id ? 'editQuestion' : 'addQuestion', questionId: questionForm.id, data }, 'questionSaved')
-    setQuestionForm(null)
   }
 
   async function confirm() {
@@ -145,8 +144,8 @@ export default function ExercisesPage() {
       {titleForm && <ExerciseTitleForm group={titleForm === 'edit' ? group : null} busy={busy} onSave={saveTitle} onCancel={() => setTitleForm(null)} />}
     </Modal>
     <Modal title={t(questionForm?.id ? 'editQuestion' : 'addQuestion')} open={!!questionForm} onClose={() => !busy && setQuestionForm(null)} size="lg">
-      {questionForm && <QuestionForm key={questionForm.id ?? 'new'} question={questionForm.id ? questionForm : null}
-        busy={busy} onSave={saveQuestion} onCancel={() => setQuestionForm(null)} />}
+      {questionForm && <QuestionForm key={questionForm.id ?? 'new'} draftScope={'exercise:' + courseId + ':' + lessonId + ':' + (questionForm.id ?? 'new')} question={questionForm.id ? questionForm : null}
+        busy={busy} onSave={saveQuestion} onSaved={() => setQuestionForm(null)} onCancel={() => setQuestionForm(null)} />}
     </Modal>
     <Modal title={t('preview')} open={preview} onClose={() => setPreview(false)}>
       {preview && previewReady && <ExercisePreview questions={questions} />}

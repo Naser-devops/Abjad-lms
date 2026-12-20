@@ -1,12 +1,14 @@
 import { Toaster } from 'react-hot-toast'
-import { BrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import AppRoutes from './routes/AppRoutes'
+import RoutePageContext from './routes/RoutePageContext'
 
-export default function App() {
+function AppShell() {
   const { i18n } = useTranslation()
-  return <BrowserRouter>
+  return <>
     <AppRoutes />
+    <RoutePageContext />
     <Toaster position={i18n.dir() === 'rtl' ? 'top-left' : 'top-right'}
       containerStyle={{ zIndex: 'var(--layer-toast)' }}
       toastOptions={{
@@ -14,5 +16,11 @@ export default function App() {
         success: { iconTheme: { primary: 'var(--color-success)', secondary: 'var(--color-surface)' } },
         error: { iconTheme: { primary: 'var(--color-error)', secondary: 'var(--color-surface)' } },
       }} />
-  </BrowserRouter>
+  </>
+}
+
+const router = createBrowserRouter([{ path: "*", element: <AppShell /> }])
+
+export default function App() {
+  return <RouterProvider router={router} />
 }

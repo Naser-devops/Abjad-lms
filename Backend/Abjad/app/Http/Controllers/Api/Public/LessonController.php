@@ -55,6 +55,7 @@ class LessonController extends Controller
             abort(403);
         }
 
-        return response()->json(['success' => true, 'data' => $lesson]);
+        return response()->json(['success' => true, 'data' => $lesson->load(['quizzes' => fn ($query) => $query
+            ->where('status', 'published')->select('id', 'lesson_id', 'title', 'type')->orderBy('id')])]);
     }
 }
